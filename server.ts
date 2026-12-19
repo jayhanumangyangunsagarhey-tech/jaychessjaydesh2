@@ -276,7 +276,42 @@ async function saveList<T>(name: string, items: T[], idOf: (item: T) => string, 
   await Promise.all(writes);
 }
 
+async function loadDoc<T>(
+  name: string,
+  id: string,
+  idOf: (item: T) => string
+): Promise<T | null> {
+  const db = getDb();
+  if (db) {
+    const snap = await db.collection(name).doc(id).get();
+    return snap.exists ? (snap.data() as T) : null;
+  }
+  const items = await loadList<T>(name);
+  return items.find((item) => idOf(item) === id) ?? null;
+}
+
+async function saveDoc<T>(
+  name: string,
+  id: string,
+  item: T,
+  idOf: (item: T) => string
+): Promise<void> {
+  const db = getDb();
+  const clean = JSON.parse(JSON.stringify(item)) as Record<string, unknown>;
+  if (db) {
+    await db.collection(name).doc(id).set(clean);
+    return;
+  }
+  const items = await loadList<T>(name);
+  const idx = items.findIndex((existing) => idOf(existing) === id);
+  if (idx >= 0) items[idx] = clean as T;
+  else items.push(clean as T);
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(path.join(DATA_DIR, `${name}.json`), JSON.stringify(items, null, 2));
+}
+
 const readUsers = () => loadList<StoredUser>('server_users');
+const readUserById = (uid: string) => loadDoc<StoredUser>('server_users', uid, (u) => u.uid);
 const writeUsers = (users: StoredUser[]) => saveList('server_users', users, (u) => u.uid, false);
 
 const readEmailOtps = async () =>
@@ -855,8 +890,7 @@ async function resolveAuthenticatedUser(req: Request): Promise<AuthenticatedActo
         source: 'session',
       };
     }
-    const users = await readUsers();
-    const u = users.find((rec) => rec.uid === session.uid);
+    const u = await readUserById(session.uid);
     if (!u) return null;
     return {
       uid: u.uid,
@@ -4380,12 +4414,10 @@ interface FriendGameChatMessage {
   createdAtMs: number;
 }
 
-const readFriendGames = () => loadList<FriendGameRecord>('server_friend_games');
-const writeFriendGames = (games: FriendGameRecord[]) => {
-  const cutoff = Date.now() - 14 * 24 * 3600_000;
-  const fresh = games.filter((g) => g.updatedAtMs >= cutoff).slice(-250);
-  return saveList('server_friend_games', fresh, (g) => g.id, true);
-};
+const readFriendGameById = (id: string) =>
+  loadDoc<FriendGameRecord>('server_friend_games', id, (g) => g.id);
+const saveFriendGame = (game: FriendGameRecord) =>
+  saveDoc<FriendGameRecord>('server_friend_games', game.id, game, (g) => g.id);
 
 function settleActiveClock(game: FriendGameRecord, now = Date.now()): { mutated: boolean } {
   if (game.status !== 'active' || game.baseSec <= 0 || game.movesSan.length === 0 || !game.turnStartedAtMs) {
@@ -4496,9 +4528,7 @@ app.post('/api/friend-games', handle(async (req, res) => {
     updatedAtMs: now,
   };
 
-  const games = await readFriendGames();
-  games.push(created);
-  await writeFriendGames(games);
+  await saveFriendGame(created);
   return res.json({ game: presentFriendGame(created, actor.uid) });
 }));
 
@@ -4509,15 +4539,14 @@ app.get('/api/friend-games/:id', handle(async (req, res) => {
   }
 
   const actor = await resolveAuthenticatedUser(req);
-  const games = await readFriendGames();
-  const game = games.find((g) => g.id === id);
+  const game = await readFriendGameById(id);
   if (!game) {
     return res.status(404).json({ error: 'Friend challenge not found or expired.' });
   }
 
   const settled = settleActiveClock(game);
   if (settled.mutated) {
-    await writeFriendGames(games);
+    await saveFriendGame(game);
   }
 
   return res.json({
@@ -4533,8 +4562,7 @@ app.post('/api/friend-games/:id/join', handle(async (req, res) => {
   }
 
   const id = clampStr(req.params.id, 32).toLowerCase();
-  const games = await readFriendGames();
-  const game = games.find((g) => g.id === id);
+  const game = await readFriendGameById(id);
   if (!game) {
     return res.status(404).json({ error: 'Friend challenge not found or expired.' });
   }
@@ -4560,7 +4588,7 @@ app.post('/api/friend-games/:id/join', handle(async (req, res) => {
     game.turnStartedAtMs = Date.now();
   }
   game.updatedAtMs = Date.now();
-  await writeFriendGames(games);
+  await saveFriendGame(game);
 
   return res.json({ game: presentFriendGame(game, actor.uid) });
 }));
@@ -4572,15 +4600,14 @@ app.post('/api/friend-games/:id/move', handle(async (req, res) => {
   }
 
   const id = clampStr(req.params.id, 32).toLowerCase();
-  const games = await readFriendGames();
-  const game = games.find((g) => g.id === id);
+  const game = await readFriendGameById(id);
   if (!game) {
     return res.status(404).json({ error: 'Game not found.' });
   }
 
   const settled = settleActiveClock(game);
   if (settled.mutated) {
-    await writeFriendGames(games);
+    await saveFriendGame(game);
     return res.json({ game: presentFriendGame(game, actor.uid) });
   }
 
@@ -4676,7 +4703,7 @@ app.post('/api/friend-games/:id/move', handle(async (req, res) => {
   }
 
   game.pgn = c.pgn();
-  await writeFriendGames(games);
+  await saveFriendGame(game);
   return res.json({ game: presentFriendGame(game, actor.uid) });
 }));
 
@@ -4687,8 +4714,7 @@ app.post('/api/friend-games/:id/action', handle(async (req, res) => {
   }
 
   const id = clampStr(req.params.id, 32).toLowerCase();
-  const games = await readFriendGames();
-  const game = games.find((g) => g.id === id);
+  const game = await readFriendGameById(id);
   if (!game) {
     return res.status(404).json({ error: 'Game not found.' });
   }
@@ -4710,14 +4736,14 @@ app.post('/api/friend-games/:id/action', handle(async (req, res) => {
     game.statusReason = `${actor.displayName} resigned — ${winner} wins!`;
     game.turnStartedAtMs = null;
     game.updatedAtMs = now;
-    await writeFriendGames(games);
+    await saveFriendGame(game);
     return res.json({ game: presentFriendGame(game, actor.uid) });
   }
 
   if (action === 'offer_draw' && game.status === 'active') {
     game.drawOfferBy = actorColor;
     game.updatedAtMs = now;
-    await writeFriendGames(games);
+    await saveFriendGame(game);
     return res.json({ game: presentFriendGame(game, actor.uid) });
   }
 
@@ -4728,20 +4754,20 @@ app.post('/api/friend-games/:id/action', handle(async (req, res) => {
     game.drawOfferBy = null;
     game.turnStartedAtMs = null;
     game.updatedAtMs = now;
-    await writeFriendGames(games);
+    await saveFriendGame(game);
     return res.json({ game: presentFriendGame(game, actor.uid) });
   }
 
   if (action === 'decline_draw' && game.drawOfferBy) {
     game.drawOfferBy = null;
     game.updatedAtMs = now;
-    await writeFriendGames(games);
+    await saveFriendGame(game);
     return res.json({ game: presentFriendGame(game, actor.uid) });
   }
 
   if (action === 'rematch' && game.status === 'finished') {
     if (game.rematchGameId) {
-      const existingRematch = games.find((g) => g.id === game.rematchGameId);
+      const existingRematch = await readFriendGameById(game.rematchGameId);
       if (existingRematch) {
         return res.json({
           game: presentFriendGame(game, actor.uid),
@@ -4780,8 +4806,7 @@ app.post('/api/friend-games/:id/action', handle(async (req, res) => {
     };
     game.rematchGameId = nextId;
     game.updatedAtMs = now;
-    games.push(rematch);
-    await writeFriendGames(games);
+    await Promise.all([saveFriendGame(game), saveFriendGame(rematch)]);
     return res.json({
       game: presentFriendGame(game, actor.uid),
       rematchGame: presentFriendGame(rematch, actor.uid),
@@ -4798,8 +4823,7 @@ app.post('/api/friend-games/:id/chat', handle(async (req, res) => {
   }
 
   const id = clampStr(req.params.id, 32).toLowerCase();
-  const games = await readFriendGames();
-  const game = games.find((g) => g.id === id);
+  const game = await readFriendGameById(id);
   if (!game) {
     return res.status(404).json({ error: 'Game not found.' });
   }
@@ -4834,7 +4858,7 @@ app.post('/api/friend-games/:id/chat', handle(async (req, res) => {
     game.chatMessages = game.chatMessages.slice(-120);
   }
   game.updatedAtMs = now;
-  await writeFriendGames(games);
+  await saveFriendGame(game);
 
   return res.json({ game: presentFriendGame(game, actor.uid) });
 }));

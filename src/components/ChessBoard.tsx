@@ -955,7 +955,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = React.memo(({
                             isRanch ? 'w-[92%] h-[96%] -mt-[8%]' : 'w-[86%] h-[86%]'
                           } ${
                             isBeingDragged
-                              ? 'opacity-25'
+                              ? 'opacity-0'
                               : isLandedSquare
                                 ? isRanch
                                   ? 'animate-ranch-hop'

@@ -139,6 +139,9 @@ export const PlayFriendView: React.FC<PlayFriendViewProps> = ({
   const prevMoveCountRef = useRef<number>(0);
   const prevStatusRef = useRef<string | null>(null);
   const timeoutSettlingRef = useRef<boolean>(false);
+  const moveVersionRef = useRef<number>(0);
+  const movingRef = useRef<boolean>(false);
+  const pollInFlightRef = useRef<boolean>(false);
   const mobileChatScrollRef = useRef<HTMLDivElement | null>(null);
   const desktopChatScrollRef = useRef<HTMLDivElement | null>(null);
   const clockSnapshotRef = useRef<{
@@ -193,7 +196,10 @@ export const PlayFriendView: React.FC<PlayFriendViewProps> = ({
 
   const fetchGame = useCallback(
     async (id: string, showSpinner = false) => {
+      if (!showSpinner && (movingRef.current || pollInFlightRef.current)) return;
+      const startedVersion = moveVersionRef.current;
       if (showSpinner) setLoadingGame(true);
+      pollInFlightRef.current = true;
       try {
         const token = await getCombinedAuthToken();
         const res = await fetch(`/api/friend-games/${encodeURIComponent(id)}`, {
@@ -203,6 +209,10 @@ export const PlayFriendView: React.FC<PlayFriendViewProps> = ({
           game?: FriendGameState;
           error?: string;
         };
+        // Ignore stale poll responses that raced with a newer local move or action
+        if (!showSpinner && (movingRef.current || moveVersionRef.current !== startedVersion)) {
+          return;
+        }
         if (!res.ok || !data.game) {
           setError(data.error || 'Challenge link not found or expired.');
           if (showSpinner) setGame(null);
@@ -215,6 +225,7 @@ export const PlayFriendView: React.FC<PlayFriendViewProps> = ({
           setError('Unable to reach game server right now.');
         }
       } finally {
+        pollInFlightRef.current = false;
         if (showSpinner) setLoadingGame(false);
       }
     },
@@ -226,6 +237,9 @@ export const PlayFriendView: React.FC<PlayFriendViewProps> = ({
     prevMoveCountRef.current = 0;
     prevStatusRef.current = null;
     timeoutSettlingRef.current = false;
+    moveVersionRef.current += 1;
+    movingRef.current = false;
+    pollInFlightRef.current = false;
     setResignConfirm(false);
     setChatDraft('');
     setSeenChatCount(0);
@@ -238,13 +252,13 @@ export const PlayFriendView: React.FC<PlayFriendViewProps> = ({
     void fetchGame(initialGameId, true);
   }, [initialGameId, userProfile?.uid, fetchGame]);
 
-  // Poll active / waiting games smoothly every 1.4s
+  // Poll active / waiting games smoothly every 850ms (single-doc read on backend)
   useEffect(() => {
     if (!initialGameId) return;
     if (game?.status === 'finished' && game.rematchGameId) return;
-    const intervalMs = game?.status === 'finished' ? 4000 : 1400;
+    const intervalMs = game?.status === 'finished' ? 4000 : 850;
     const timer = window.setInterval(() => {
-      if (!document.hidden) {
+      if (!document.hidden && !movingRef.current) {
         void fetchGame(initialGameId, false);
       }
     }, intervalMs);
@@ -470,6 +484,12 @@ export const PlayFriendView: React.FC<PlayFriendViewProps> = ({
     }
     if (!legal) return false;
 
+    // Bump version so any in-flight poll response cannot overwrite this optimistic move
+    moveVersionRef.current += 1;
+    movingRef.current = true;
+    const nextMoveCount = game.movesSan.length + 1;
+    prevMoveCountRef.current = nextMoveCount;
+
     // Optimistic local state update
     setGame((prev) =>
       prev
@@ -511,16 +531,20 @@ export const PlayFriendView: React.FC<PlayFriendViewProps> = ({
           error?: string;
         };
         if (res.ok && data.game) {
+          moveVersionRef.current += 1;
           prevMoveCountRef.current = data.game.movesSan.length;
           prevStatusRef.current = data.game.status;
           applyServerGame(data.game);
         } else {
           setError(data.error || 'Move rejected by server.');
+          movingRef.current = false;
           void fetchGame(game.id, false);
         }
       } catch {
+        movingRef.current = false;
         void fetchGame(game.id, false);
       } finally {
+        movingRef.current = false;
         setMoving(false);
       }
     })();
