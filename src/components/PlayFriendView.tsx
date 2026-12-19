@@ -381,23 +381,38 @@ export const PlayFriendView: React.FC<PlayFriendViewProps> = ({
         setError('Please sign in with an active Love Chess account to create an invite.');
         return;
       }
-      const res = await fetch('/api/friend-games', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          timeControlId: selectedTimeControlId,
-          colorChoice,
-        }),
-      });
+      const sendCreate = (authToken: string) =>
+        fetch('/api/friend-games', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${authToken}`,
+          },
+          body: JSON.stringify({
+            timeControlId: selectedTimeControlId,
+            colorChoice,
+          }),
+        });
+      let res = await sendCreate(token);
+      if (res.status === 401) {
+        const refreshed = await getCombinedAuthToken(true);
+        if (refreshed && refreshed !== token) {
+          res = await sendCreate(refreshed);
+        }
+      }
       const data = (await res.json().catch(() => ({}))) as {
         game?: FriendGameState;
         error?: string;
       };
       if (!res.ok || !data.game) {
-        setError(data.error || 'Could not create invite link. Please try again.');
+        if (res.status === 401) {
+          setError('Your session expired on the server. Please log out and log in again, then create the invite link.');
+          return;
+        }
+        setError(
+          data.error ||
+            `Could not create invite link (HTTP ${res.status}). Please try again.`
+        );
         return;
       }
       applyServerGame(data.game);

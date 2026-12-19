@@ -64,6 +64,17 @@ function loadOrCreateAuthSecrets(): { sessionSecret: string; challengeSecret: st
   } catch {
     // Regenerate below if unreadable
   }
+  // On serverless hosts (e.g., Vercel) where /tmp is ephemeral per instance,
+  // derive stable secrets from FIREBASE_SERVICE_ACCOUNT if explicit env secrets aren't set.
+  const svcRaw = (process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
+  if (svcRaw.length > 0) {
+    const derive = (purpose: string) =>
+      crypto.createHmac('sha256', svcRaw).update(`lovechess:${purpose}:v1`).digest('hex');
+    return {
+      sessionSecret: envSession || derive('session'),
+      challengeSecret: envChallenge || derive('challenge'),
+    };
+  }
   const generated = {
     sessionSecret: envSession || crypto.randomBytes(32).toString('hex'),
     challengeSecret: envChallenge || crypto.randomBytes(32).toString('hex'),
@@ -862,58 +873,65 @@ async function resolveAuthenticatedUser(req: Request): Promise<AuthenticatedActo
     try {
       const adminAuth = getAdminAuth();
       if (adminAuth) {
-        const decoded = await adminAuth.verifyIdToken(token);
-        const fallbackName =
-          (typeof decoded.name === 'string' && decoded.name) ||
-          (typeof decoded.email === 'string' ? decoded.email.split('@')[0] : '') ||
-          'Player';
-        return {
-          uid: decoded.uid,
-          displayName: fallbackName.slice(0, 60),
-          avatarUrl: typeof decoded.picture === 'string' ? decoded.picture.slice(0, 400) : '',
-          role: 'user',
-          emailVerified: Boolean(decoded.email_verified),
-          source: 'firebase',
-        };
-      }
-      if (!IS_VERCEL) {
-        const apiKey = getWebFirebaseApiKey();
-        if (apiKey) {
-          const resp = await fetch(
-            `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ idToken: token }),
-            }
-          );
-          if (resp.ok) {
-            const body = (await resp.json()) as {
-              users?: Array<{
-                localId?: string;
-                displayName?: string;
-                email?: string;
-                photoUrl?: string;
-                emailVerified?: boolean;
-              }>;
-            };
-            const fbUser = body.users?.[0];
-            if (fbUser?.localId) {
-              const fallbackName =
-                fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : '') || 'Player';
-              return {
-                uid: fbUser.localId,
-                displayName: fallbackName.slice(0, 60),
-                avatarUrl: typeof fbUser.photoUrl === 'string' ? fbUser.photoUrl.slice(0, 400) : '',
-                role: 'user',
-                emailVerified: Boolean(fbUser.emailVerified),
-                source: 'firebase',
-              };
-            }
-          }
+        try {
+          const decoded = await adminAuth.verifyIdToken(token);
+          const fallbackName =
+            (typeof decoded.name === 'string' && decoded.name) ||
+            (typeof decoded.email === 'string' ? decoded.email.split('@')[0] : '') ||
+            'Player';
+          return {
+            uid: decoded.uid,
+            displayName: fallbackName.slice(0, 60),
+            avatarUrl: typeof decoded.picture === 'string' ? decoded.picture.slice(0, 400) : '',
+            role: 'user',
+            emailVerified: Boolean(decoded.email_verified),
+            source: 'firebase',
+          };
+        } catch (verifyErr) {
+          console.error('[AUTH] adminAuth.verifyIdToken failed:', verifyErr);
         }
       }
-    } catch {
+
+      // Fallback: verify directly with Google Identity Toolkit using the project's public Web API key
+      const apiKey = getWebFirebaseApiKey();
+      if (apiKey) {
+        const resp = await fetch(
+          `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idToken: token }),
+          }
+        );
+        if (resp.ok) {
+          const body = (await resp.json()) as {
+            users?: Array<{
+              localId?: string;
+              displayName?: string;
+              email?: string;
+              photoUrl?: string;
+              emailVerified?: boolean;
+            }>;
+          };
+          const fbUser = body.users?.[0];
+          if (fbUser?.localId) {
+            const fallbackName =
+              fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : '') || 'Player';
+            return {
+              uid: fbUser.localId,
+              displayName: fallbackName.slice(0, 60),
+              avatarUrl: typeof fbUser.photoUrl === 'string' ? fbUser.photoUrl.slice(0, 400) : '',
+              role: 'user',
+              emailVerified: Boolean(fbUser.emailVerified),
+              source: 'firebase',
+            };
+          }
+        } else {
+          console.error('[AUTH] accounts:lookup rejected token with HTTP', resp.status);
+        }
+      }
+    } catch (err) {
+      console.error('[AUTH] Firebase token resolution failed:', err);
       return null;
     }
   }
@@ -929,7 +947,17 @@ const handle =
       await fn(req, res);
     } catch (err) {
       console.error('[API] Request failed:', err);
-      if (!res.headersSent) res.status(500).json({ error: 'Server error. Please try again.' });
+      if (!res.headersSent) {
+        const msg = err instanceof Error ? err.message : '';
+        if (msg === 'FIREBASE_SERVICE_ACCOUNT is not set.') {
+          res.status(503).json({
+            error:
+              'Backend database is not configured yet. Add FIREBASE_SERVICE_ACCOUNT in Vercel Environment Variables and redeploy.',
+          });
+          return;
+        }
+        res.status(500).json({ error: 'Server error. Please try again.' });
+      }
     }
   };
 app.set('trust proxy', 1);

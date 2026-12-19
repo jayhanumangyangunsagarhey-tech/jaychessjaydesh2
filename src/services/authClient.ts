@@ -424,17 +424,20 @@ export function hasServerSessionToken(): boolean {
   return Boolean(inMemoryToken && !inMemoryToken.startsWith('local:'));
 }
 
-export async function getCombinedAuthToken(): Promise<string | null> {
-  if (inMemoryToken && !inMemoryToken.startsWith('local:')) {
+export async function getCombinedAuthToken(forceRefresh = false): Promise<string | null> {
+  if (!forceRefresh && inMemoryToken && !inMemoryToken.startsWith('local:')) {
     return inMemoryToken;
   }
   const fbUser = auth.currentUser;
   if (fbUser) {
     try {
-      return await fbUser.getIdToken();
+      return await fbUser.getIdToken(forceRefresh);
     } catch {
       return null;
     }
+  }
+  if (forceRefresh && inMemoryToken && !inMemoryToken.startsWith('local:')) {
+    return inMemoryToken;
   }
   return null;
 }
