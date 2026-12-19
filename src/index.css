@@ -1,0 +1,1114 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-label: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-body: 'DM Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --text-primary: #111827;
+    --text-body: #374151;
+    --text-muted: #6b7280;
+  }
+
+  .dark {
+    --text-primary: #f8fafc;
+    --text-body: #cbd5e1;
+    --text-muted: #94a3b8;
+  }
+
+  html {
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: var(--font-body);
+    font-weight: 500;
+    line-height: 1.6;
+    color: var(--text-body);
+    letter-spacing: -0.005em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+  }
+
+  .font-label {
+    font-family: var(--font-label);
+    letter-spacing: 0.015em;
+  }
+
+  p {
+    line-height: 1.6;
+  }
+
+  button, input, select, textarea {
+    font-weight: 600;
+  }
+
+  .font-mono, .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-editorial-display {
+    font-family: 'Playfair Display', Georgia, Cambria, serif;
+  }
+
+  .font-editorial-body {
+    font-family: 'Lora', Georgia, Cambria, serif;
+  }
+}
+
+@keyframes bookHeroFloatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1.03);
+  }
+  50% {
+    transform: translate3d(-8px, -6px, 0) scale(1.06);
+  }
+}
+
+@keyframes bookCardDriftA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-6deg);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) rotate(-3deg);
+  }
+}
+
+@keyframes bookCardDriftB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(5deg);
+  }
+  50% {
+    transform: translate3d(0, 9px, 0) rotate(2deg);
+  }
+}
+
+@keyframes bookGlowPulse {
+  0%, 100% {
+    opacity: 0.36;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.62;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes bookSparkleFloat {
+  0%, 100% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.7);
+  }
+  30%, 70% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -28px, 0) scale(1.1);
+  }
+}
+
+.animate-book-hero-drift {
+  animation: bookHeroFloatSlow 13s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-book-card-a {
+  animation: bookCardDriftA 8.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-book-card-b {
+  animation: bookCardDriftB 9.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-book-glow {
+  animation: bookGlowPulse 7.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-book-sparkle {
+  animation: bookSparkleFloat 6.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Pause any ambient animation cleanly when scrolled outside the viewport or tab is hidden */
+[data-in-view="false"] .animate-book-hero-drift,
+[data-in-view="false"] .animate-book-card-a,
+[data-in-view="false"] .animate-book-card-b,
+[data-in-view="false"] .animate-book-glow,
+[data-in-view="false"] .animate-book-sparkle,
+[data-in-view="false"] .animate-ranch-canopy,
+[data-in-view="false"] .animate-lovechess-float,
+[data-in-view="false"].tactile-diorama-idle,
+[data-in-view="false"] .tactile-diorama-idle,
+[data-tab-hidden="true"] .animate-book-hero-drift,
+[data-tab-hidden="true"] .animate-book-card-a,
+[data-tab-hidden="true"] .animate-book-card-b,
+[data-tab-hidden="true"] .animate-book-glow,
+[data-tab-hidden="true"] .animate-book-sparkle,
+[data-tab-hidden="true"] .animate-ranch-canopy,
+[data-tab-hidden="true"] .animate-lovechess-float,
+[data-tab-hidden="true"] .tactile-diorama-idle,
+[data-tab-hidden="true"] .animate-btn-shimmer,
+[data-tab-hidden="true"] .animate-liquid-shine,
+[data-tab-hidden="true"] .mascot-idle,
+[data-tab-hidden="true"] .anna-coach-idle,
+[data-tab-hidden="true"] .anna-ponytail-sway,
+[data-tab-hidden="true"] .anna-wave-arm {
+  animation-play-state: paused !important;
+}
+
+/* Tactile 3D/clay miniature diorama motion (compositor-only, crisp ease-out) */
+@keyframes tactileDioramaFloatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+.tactile-diorama {
+  position: relative;
+  transform: translate3d(0, 0, 0);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.tactile-diorama[data-hovered="true"] {
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tactile-diorama-idle {
+  animation: tactileDioramaFloatSlow 8.5s ease-in-out infinite;
+}
+
+.tactile-diorama-shadow::after {
+  content: "";
+  position: absolute;
+  inset: 6px 4px -6px;
+  border-radius: inherit;
+  box-shadow: 0 22px 42px -14px rgba(15, 23, 42, 0.28);
+  opacity: 0;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.dark .tactile-diorama-shadow::after {
+  box-shadow: 0 20px 38px -12px rgba(0, 0, 0, 0.52);
+}
+
+.tactile-diorama-shadow[data-hovered="true"]::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-book-hero-drift,
+  .animate-book-card-a,
+  .animate-book-card-b,
+  .animate-book-glow,
+  .animate-book-sparkle,
+  .tactile-diorama-idle {
+    animation: none !important;
+  }
+  .tactile-diorama {
+    transform: none !important;
+    transition: none !important;
+  }
+  .tactile-diorama-shadow::after {
+    display: none;
+  }
+}
+
+/* Skip layout/paint cost for below-the-fold home sections until scrolled near */
+.contain-below-fold {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 520px;
+}
+
+/* Global Chessarama-inspired soft periwinkle chessboard canvas (light mode only) */
+.chessarama-canvas {
+  background-color: #849dc9;
+  background-image:
+    linear-gradient(45deg, rgba(105, 130, 178, 0.38) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(105, 130, 178, 0.38) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(105, 130, 178, 0.38) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(105, 130, 178, 0.38) 75%);
+  background-size: 72px 72px;
+  background-position: 0 0, 0 36px, 36px -36px, -36px 0;
+}
+
+/* Dark mode: solid matte charcoal matching user swatch (#1f2123) */
+.dark .chessarama-canvas {
+  background-color: #1f2123;
+  background-image: none;
+}
+
+.chessarama-heading {
+  color: #ffffff;
+  text-shadow: 0 4px 0 rgba(34, 54, 96, 0.34);
+}
+
+.dark .chessarama-heading {
+  color: #f8fafc;
+  text-shadow: none;
+}
+
+/* Clean rounded white cards in light mode, classic matte charcoal in dark mode */
+.duo-card {
+  background-color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  border-radius: 26px;
+  box-shadow:
+    0 18px 38px -16px rgba(24, 42, 78, 0.32),
+    0 2px 6px rgba(24, 42, 78, 0.08);
+}
+
+.dark .duo-card {
+  background-color: #282b2e;
+  border-color: #36393d;
+  border-radius: 18px;
+  box-shadow:
+    0 10px 26px -12px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.duo-card-inset {
+  background-color: #f2f5fb;
+  border: 1.5px solid #e1e8f4;
+  border-radius: 16px;
+}
+
+.dark .duo-card-inset {
+  background-color: #191b1d;
+  border-color: #33363a;
+  border-radius: 14px;
+}
+
+.duo-btn {
+  --btn-lip: #1649a3;
+  box-shadow: 0 2px 0 var(--btn-lip);
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 140ms ease,
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.duo-btn:hover:not(:disabled) {
+  opacity: 0.94;
+}
+
+.duo-btn:active:not(:disabled) {
+  transform: translate3d(0, 2px, 0);
+}
+
+.duo-btn:disabled {
+  cursor: not-allowed;
+}
+
+.duo-btn-emerald {
+  --btn-lip: #419900;
+  background-color: #58cc02;
+  color: #ffffff;
+}
+
+.duo-btn-cyan {
+  --btn-lip: #1186c2;
+  background-color: #1cb0f6;
+  color: #ffffff;
+}
+
+.duo-btn-coral {
+  --btn-lip: #c72828;
+  background-color: #ff4b4b;
+  color: #ffffff;
+}
+
+.duo-btn-gold {
+  --btn-lip: #c49400;
+  background-color: #ffc800;
+  color: #131f24;
+}
+
+.duo-btn-violet {
+  --btn-lip: #582fd1;
+  background-color: #7c4dff;
+  color: #ffffff;
+}
+
+.duo-btn-slate {
+  --btn-lip: #c7d1dc;
+  background-color: #ffffff;
+  color: #1e293b;
+  border: 2px solid #dce2e8;
+}
+
+.dark .duo-btn-slate {
+  --btn-lip: #111c22;
+  background-color: #233642;
+  color: #f1f5f9;
+  border: 2px solid #2a3f4b;
+}
+
+.duo-btn-slate-inset {
+  --btn-lip: #cfd7e0;
+  background-color: #f4f6f8;
+  color: #475569;
+  border: 2px solid #dce2e8;
+}
+
+.dark .duo-btn-slate-inset {
+  --btn-lip: #0c1418;
+  background-color: #131f24;
+  color: #94a3b8;
+  border: 2px solid #2a3f4b;
+}
+
+/* Loading shimmer overlay for extraction CTA */
+@keyframes btnShimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+.animate-btn-shimmer {
+  animation: btnShimmer 1.35s ease-in-out infinite;
+}
+
+/* Smooth heart shatter / pop when a life is lost */
+@keyframes heartLostPop {
+  0% {
+    transform: scale(1.25) rotate(0deg);
+    opacity: 1;
+  }
+  35% {
+    transform: scale(0.9) rotate(-10deg);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(1.08) rotate(8deg);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(0.88) rotate(0deg);
+    opacity: 0.35;
+  }
+}
+
+.animate-heart-lost {
+  animation: heartLostPop 460ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* Urgent coral-red clock pulse under 0:30 */
+@keyframes clockUrgentPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 75, 75, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 75, 75, 0);
+  }
+}
+
+.animate-clock-urgent {
+  animation: clockUrgentPulse 1.1s ease-in-out infinite;
+}
+
+/* Multi-color gradient brand text with hover shimmer */
+.love-chess-gradient {
+  background: linear-gradient(
+    92deg,
+    #4285f4 0%,
+    #7b6ef6 24%,
+    #c065c8 50%,
+    #ea5b6f 74%,
+    #34a853 90%,
+    #4285f4 100%
+  );
+  background-size: 210% auto;
+  background-position: 0% center;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition: background-position 550ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 260ms ease;
+}
+
+.love-chess-brand:hover .love-chess-gradient,
+.love-chess-gradient:hover {
+  background-position: 100% center;
+  transform: translate3d(0, -1.5px, 0) scale3d(1.02, 1.02, 1);
+}
+
+.love-chess-logo-box {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease,
+    border-color 220ms ease;
+}
+
+.love-chess-knight-svg {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center bottom;
+}
+
+.love-chess-brand:hover .love-chess-logo-box,
+.love-chess-logo-box:hover {
+  transform: translate3d(0, -3px, 0) rotate(-6deg) scale(1.06);
+  border-color: #7b6ef6;
+}
+
+.love-chess-brand:hover .love-chess-knight-svg,
+.love-chess-logo-box:hover .love-chess-knight-svg {
+  transform: scale(1.05) rotate(3deg);
+}
+
+/* Love Chess kinetic board & badge animations (compositor-only) */
+@keyframes loveChessBadgePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) rotate(-14deg) translateY(4px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.16) rotate(4deg) translateY(-1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg) translateY(0);
+  }
+}
+
+@keyframes loveChessArrowFade {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes loveChessFloat {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes voiceWave {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-badge-pop {
+  animation: loveChessBadgePop 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-arrow-fade {
+  animation: loveChessArrowFade 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: center;
+}
+
+.animate-lovechess-float {
+  animation: loveChessFloat 8.5s ease-in-out infinite;
+}
+
+.animate-voice-bar {
+  animation: voiceWave 0.65s ease-in-out infinite;
+}
+
+/* Clean, Smooth Chess Piece Glide (zero wobble, scale, bounce, or jitter) */
+@keyframes chessPieceGlide {
+  0% {
+    transform: translate3d(var(--glide-dx, 0%), var(--glide-dy, 0%), 0);
+  }
+  100% {
+    transform: translate3d(0%, 0%, 0);
+  }
+}
+
+.animate-piece-glide {
+  animation: chessPieceGlide 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+/* Square Landing Thump / Ripple */
+@keyframes squareLandingRipple {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.38);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+
+.animate-square-ripple {
+  animation: squareLandingRipple 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Confetti & Star Particle Burst */
+@keyframes confettiParticleBurst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.45) rotate(0deg);
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--tx, 0px)), calc(-50% + var(--ty, -36px))) scale(1.05) rotate(var(--rot, 160deg));
+  }
+}
+
+.animate-confetti-burst {
+  animation: confettiParticleBurst 680ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Checkmate-Only Board Shake (never triggers on regular moves, mistakes, or blunders) */
+@keyframes checkmateBoardShake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  15% { transform: translate(-5px, 2px) rotate(-0.9deg); }
+  30% { transform: translate(5px, -2px) rotate(0.9deg); }
+  45% { transform: translate(-4px, -1px) rotate(-0.6deg); }
+  60% { transform: translate(4px, 2px) rotate(0.6deg); }
+  75% { transform: translate(-2px, 0) rotate(-0.3deg); }
+  90% { transform: translate(2px, 0) rotate(0.3deg); }
+}
+
+.animate-checkmate-shake {
+  animation: checkmateBoardShake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Anna Cramling-Inspired Duolingo Streamer Coach Animations */
+@keyframes annaHypeBounce {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  45% { transform: translateY(-6px) scale(1.03); }
+  70% { transform: translateY(-1px) scale(0.985); }
+}
+
+@keyframes annaPonytailSway {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(9deg); }
+}
+
+@keyframes annaWaveArm {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(16deg); }
+}
+
+@keyframes cowHornSparkle {
+  0%, 100% { transform: scale(0.75) rotate(0deg); opacity: 0.65; }
+  50% { transform: scale(1.22) rotate(20deg); opacity: 1; }
+}
+
+.anna-coach-idle {
+  animation: annaHypeBounce 2.6s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+.anna-coach-celebrate {
+  animation: annaHypeBounce 0.78s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+.anna-ponytail-sway {
+  animation: annaPonytailSway 1.9s ease-in-out infinite;
+}
+.anna-wave-arm {
+  animation: annaWaveArm 1.15s ease-in-out infinite;
+}
+.anna-eye-blink {
+  animation: mascotEyeBlink 3.9s ease-in-out infinite;
+}
+.animate-cow-sparkle {
+  animation: cowHornSparkle 1.4s ease-in-out infinite;
+}
+
+/* Liquid Shine Segmented Progress Bar */
+@keyframes liquidShine {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(220%); }
+}
+
+.animate-liquid-shine {
+  animation: liquidShine 2.2s ease-in-out infinite;
+}
+
+/* Bird Mascot 4 Emotional States */
+@keyframes mascotIdleBob {
+  0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+  50% { transform: translateY(-4px) rotate(2deg); }
+}
+
+@keyframes mascotTailWag {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(9deg); }
+}
+
+@keyframes mascotCrestSpike {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-3px) scaleY(1.12); }
+}
+
+@keyframes mascotEyeBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.08); }
+}
+
+@keyframes mascotHypedBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-8px) scale(1.07); }
+  65% { transform: translateY(-2px) scale(0.97); }
+}
+
+@keyframes mascotWingFlapLeft {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-22deg); }
+}
+
+@keyframes mascotWingFlapRight {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(22deg); }
+}
+
+@keyframes mascotShockedGasp {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(-2px) rotate(-1.5deg); }
+  50% { transform: translateX(2px) rotate(1.5deg); }
+  75% { transform: translateX(-1px) rotate(-0.75deg); }
+}
+
+@keyframes mascotEncouragingWink {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(3deg); }
+}
+
+.mascot-idle {
+  animation: mascotIdleBob 3.4s ease-in-out infinite;
+}
+.mascot-idle .mascot-tail-wag {
+  animation: mascotTailWag 1.9s ease-in-out infinite;
+}
+.mascot-idle .mascot-eyes-blink {
+  animation: mascotEyeBlink 4.2s ease-in-out infinite;
+}
+.mascot-hyped {
+  animation: mascotHypedBounce 0.72s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+.mascot-hyped .mascot-wing-left {
+  animation: mascotWingFlapLeft 0.36s ease-in-out infinite;
+}
+.mascot-hyped .mascot-wing-right {
+  animation: mascotWingFlapRight 0.36s ease-in-out infinite;
+}
+.mascot-shocked {
+  animation: mascotShockedGasp 200ms ease-in-out both;
+}
+.mascot-crest-spike {
+  animation: mascotCrestSpike 0.35s ease-in-out 2;
+}
+.mascot-encouraging {
+  animation: mascotEncouragingWink 1.6s ease-in-out infinite;
+}
+
+/* Clean scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.32);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.54);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Ranch Stone Diorama Board Theme & Tactile Figurine Animations */
+.ranch-tile-light {
+  background: linear-gradient(155deg, #f3ecdd 0%, #e4d8c1 58%, #cfc1a6 100%);
+  border-radius: clamp(4px, 0.8vw, 8px);
+  box-shadow:
+    inset 0 2px 1px rgba(255, 252, 244, 0.82),
+    inset 0 -2px 2px rgba(138, 121, 93, 0.35),
+    inset -2px 0 2px rgba(138, 121, 93, 0.18),
+    0 3px 0 #a9987d,
+    0 5px 7px rgba(48, 35, 19, 0.28);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
+}
+
+.ranch-tile-dark {
+  background: linear-gradient(155deg, #918068 0%, #766651 58%, #5f513e 100%);
+  border-radius: clamp(4px, 0.8vw, 8px);
+  box-shadow:
+    inset 0 2px 1px rgba(215, 199, 173, 0.28),
+    inset 0 -2px 2px rgba(46, 37, 26, 0.5),
+    inset -2px 0 2px rgba(46, 37, 26, 0.3),
+    0 3px 0 #473b2d,
+    0 5px 7px rgba(34, 24, 14, 0.36);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
+}
+
+.ranch-tile-interactive:hover {
+  opacity: 0.92;
+}
+
+.ranch-tile-interactive:active {
+  transform: translate3d(0, 1.5px, 0) scale3d(0.975, 0.975, 1);
+}
+
+.ranch-coord-rank {
+  clip-path: polygon(0% 10%, 74% 10%, 100% 50%, 74% 90%, 0% 90%);
+  background: linear-gradient(180deg, #2b68c9 0%, #19479a 100%);
+  box-shadow: 0 2px 0 #0e2c64;
+  filter: drop-shadow(0 2px 2px rgba(12, 31, 66, 0.35));
+}
+
+.ranch-coord-file {
+  clip-path: polygon(50% 0%, 92% 28%, 92% 100%, 8% 100%, 8% 28%);
+  background: linear-gradient(180deg, #2b68c9 0%, #19479a 100%);
+  box-shadow: 0 2px 0 #0e2c64;
+  filter: drop-shadow(0 2px 2px rgba(12, 31, 66, 0.35));
+}
+
+@keyframes ranchRailPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.76);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-ranch-rail-pop {
+  animation: ranchRailPop 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ranchPieceHop {
+  0% {
+    transform: translate(var(--glide-dx, 0%), var(--glide-dy, 0%)) scale(1.04) rotate(var(--hop-tilt, -5deg));
+  }
+  42% {
+    transform: translate(calc(var(--glide-dx, 0%) * 0.45), calc(var(--glide-dy, 0%) * 0.45 - 26%)) scale(1.18) rotate(var(--hop-tilt, -5deg));
+  }
+  76% {
+    transform: translate(0%, 2%) scale(1.06, 0.91) rotate(0deg);
+  }
+  90% {
+    transform: translate(0%, -2%) scale(0.97, 1.04) rotate(0deg);
+  }
+  100% {
+    transform: translate(0%, 0%) scale(1, 1) rotate(0deg);
+  }
+}
+
+.animate-ranch-hop {
+  animation: ranchPieceHop 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: center bottom;
+  will-change: transform;
+}
+
+@keyframes ranchTileThump {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  38% {
+    transform: translateY(2px) scale(0.96);
+  }
+  72% {
+    transform: translateY(-0.5px) scale(1.015);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-ranch-tile-thump {
+  animation: ranchTileThump 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ranchDustPuff {
+  0% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))) scale(1.45);
+  }
+}
+
+.animate-ranch-dust {
+  animation: ranchDustPuff 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes ranchDustRing {
+  0% {
+    opacity: 0.78;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+.animate-ranch-dust-ring {
+  animation: ranchDustRing 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes ranchCanopySway {
+  0%, 100% {
+    transform: translate(0px, 0px) scale(1.02);
+    opacity: 0.14;
+  }
+  50% {
+    transform: translate(5px, 3px) scale(1.04);
+    opacity: 0.22;
+  }
+}
+
+.animate-ranch-canopy {
+  animation: ranchCanopySway 7.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Phone and iPad touch ergonomics. Desktop with a mouse is not affected. */
+@media (pointer: coarse) {
+  button, a, [role='button'], .chess-board {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .chess-board {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+  .chess-board button {
+    min-height: 0;
+  }
+}
+
+/* Mobile Layout (Phones < 768px) */
+@media (max-width: 767px) {
+  html, body {
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
+    max-width: 100%;
+  }
+
+  #root, main, main > div, main > div > *, .report-col * {
+    min-width: 0;
+  }
+
+  .app-header {
+    padding-top: max(0.375rem, env(safe-area-inset-top)) !important;
+  }
+
+  main {
+    padding-bottom: calc(8.25rem + env(safe-area-inset-bottom));
+  }
+
+  .eval-wrap {
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .chess-board {
+    padding: 4px !important;
+    border-radius: 12px !important;
+  }
+
+  .board-col {
+    min-width: 0 !important;
+    max-width: min(92vw, 520px) !important;
+    width: 100%;
+    box-sizing: border-box;
+    margin-inline: auto;
+  }
+
+  .report-col {
+    min-height: 380px;
+    height: auto;
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+/* Phone held sideways and iPad upright: keep the whole board on screen */
+@media (pointer: coarse) and (max-width: 1023px) {
+  .board-col {
+    max-width: min(92vw, 520px) !important;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    margin-inline: auto;
+  }
+}
+
+/* iPad sideways: bigger board beside the panel */
+@media (pointer: coarse) and (min-width: 1024px) {
+  .board-col {
+    width: min(calc(100dvh - 112px), calc(100vw - 600px), 720px) !important;
+    min-width: 320px !important;
+  }
+  main.lg\:h-screen {
+    height: 100dvh;
+  }
+}
+
+/* Tactile clay chess opening slider marquee (GPU-only transform) */
+@keyframes opening-clay-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Tactile piece landing bounce inside mini clay boards (GPU-only transform/opacity) */
+@keyframes clay-piece-pop {
+  0% {
+    transform: scale3d(0.76, 0.76, 1) translate3d(0, -4px, 0);
+    opacity: 0.72;
+  }
+  58% {
+    transform: scale3d(1.09, 1.09, 1) translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale3d(1, 1, 1) translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+.opening-clay-track {
+  animation: opening-clay-marquee 52s linear infinite;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+}
+
+.opening-clay-paused {
+  animation-play-state: paused;
+}
+
+.clay-piece-pop {
+  animation: clay-piece-pop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Signature Gemini-logo gradient clay button */
+.clay-btn-gemini {
+  background-color: #4285f4;
+  background-image: linear-gradient(
+    125deg,
+    #1c7df6 0%,
+    #4e86f6 28%,
+    #8b6ee8 58%,
+    #b665d6 78%,
+    #e06674 100%
+  );
+  border-bottom: 4px solid #3554b5;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 6px 14px -6px rgba(78, 134, 246, 0.45);
+  color: #ffffff;
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 140ms ease;
+}
+
+.clay-btn-gemini:hover:not(:disabled) {
+  transform: translate3d(0, -1px, 0);
+  opacity: 0.94;
+}
+
+.clay-btn-gemini:active:not(:disabled) {
+  transform: translate3d(0, 2px, 0);
+  border-bottom-width: 2px;
+}
+
+/* Global tactile smoothness: remove 300ms mobile tap delay and smooth touch scrolling */
+button,
+[role="button"],
+a {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening-clay-track {
+    animation: none;
+    overflow-x: auto;
+  }
+  .clay-piece-pop {
+    animation: none;
+  }
+}
+

@@ -1,0 +1,6 @@
+{
+  "name": "Grandmaster Review — Chess Analysis & Chess.com Studio",
+  "description": "Full chess game review with Brilliant, Great, Best, Good, Inaccuracy, Mistake, Miss, and Blunder classifications, live Chess.com profile & archive sync, Daily Puzzle, and Play vs Engine.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

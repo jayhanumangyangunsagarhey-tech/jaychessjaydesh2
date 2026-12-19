@@ -1,0 +1,145 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account storing personal display preferences, puzzle progress, and optional synced Chess.com ratings and 100-game Coach Mark summary.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "emailVerified": {
+          "type": "boolean"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "chessComUsername": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "preferredFormat": {
+          "type": "string",
+          "enum": ["rapid", "blitz", "bullet", "daily"]
+        },
+        "goal": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "chessComTitle": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "chessComFollowers": {
+          "type": "number"
+        },
+        "chessComCountry": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "chessComUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "ratings": {
+          "type": "object"
+        },
+        "studySummary": {
+          "type": "object"
+        },
+        "solvedPuzzleIds": {
+          "type": "array"
+        },
+        "puzzleSolvedCount": {
+          "type": "number"
+        },
+        "puzzleStreak": {
+          "type": "number"
+        },
+        "syncedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "chessComUsername",
+        "preferredFormat",
+        "goal",
+        "puzzleSolvedCount",
+        "puzzleStreak",
+        "syncedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityMessage": {
+      "title": "CommunityMessage",
+      "description": "Public community chat message posted by a verified registered user inside a chess discussion room. Contains no email or private PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "authorAvatar": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "room": {
+          "type": "string",
+          "enum": ["general", "openings", "tactics", "endgames"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "authorName", "text", "room", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner-only user profile document storing Google/email profile data, puzzle progress, optional Chess.com ID linkage, synced Chess.com ratings, and Coach Mark 100-game summary."
+    },
+    "/community_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/CommunityMessage" },
+      "description": "Live community chat messages grouped by room for registered users. Readable by signed-in users, creatable and deletable only by the verified message author, immutable after creation."
+    }
+  }
+}

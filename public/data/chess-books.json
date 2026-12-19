@@ -1,0 +1,173 @@
+[
+  {
+    "id": "chess-fundamentals",
+    "slug": "chess-fundamentals",
+    "title": "Chess Fundamentals",
+    "author": "José Raúl Capablanca",
+    "year": "1921",
+    "coverUrl": "/books/covers/chess-fundamentals.webp",
+    "coverStatus": "ready"
+  },
+  {
+    "id": "my-system",
+    "slug": "my-system",
+    "title": "My System: A Chess Treatise",
+    "author": "Aron Nimzowitsch",
+    "year": "1925",
+    "coverUrl": "/books/covers/my-system.webp",
+    "coverStatus": "ready"
+  },
+  {
+    "id": "common-sense-in-chess",
+    "slug": "common-sense-in-chess",
+    "title": "Common Sense in Chess",
+    "author": "Emanuel Lasker",
+    "year": "1910",
+    "coverUrl": "/books/covers/common-sense-in-chess.webp",
+    "coverStatus": "ready"
+  },
+  {
+    "id": "chess-strategy-edward-lasker",
+    "slug": "chess-strategy-edward-lasker",
+    "title": "Chess Strategy",
+    "author": "Edward Lasker",
+    "year": "1921",
+    "coverUrl": null,
+    "coverStatus": "fallback"
+  },
+  {
+    "id": "simple-chess-stean",
+    "slug": "simple-chess-stean",
+    "title": "Simple Chess (New Algebraic Edition)",
+    "author": "Michael Stean",
+    "year": "2002",
+    "coverUrl": "/books/covers/simple-chess-stean.webp",
+    "coverStatus": "ready"
+  },
+  {
+    "id": "the-art-of-chess-mason",
+    "slug": "the-art-of-chess-mason",
+    "title": "The Art of Chess",
+    "author": "James Mason",
+    "year": "1913",
+    "coverUrl": null,
+    "coverStatus": "fallback"
+  },
+  {
+    "id": "middle-game-znosko",
+    "slug": "middle-game-znosko",
+    "title": "The Middle Game in Chess",
+    "author": "Eugene Znosko-Borovsky",
+    "year": "1922",
+    "coverUrl": null,
+    "coverStatus": "fallback"
+  },
+  {
+    "id": "1000-mate-in-2",
+    "slug": "1000-mate-in-2",
+    "title": "1000 Chess Exercises: Mate in 2 Moves",
+    "author": "Warisse",
+    "year": "2018",
+    "coverUrl": null,
+    "coverStatus": "fallback"
+  },
+  {
+    "id": "chess-blueprints-middlegame",
+    "slug": "chess-blueprints-middlegame",
+    "title": "Chess Blueprints: Planning in the Middlegame",
+    "author": "Nikolay Yakovlev",
+    "year": "2010",
+    "coverUrl": null,
+    "coverStatus": "fallback"
+  },
+  {
+    "id": "chess-generalship-young",
+    "slug": "chess-generalship-young",
+    "title": "Chess Generalship",
+    "author": "Franklin Knowles Young",
+    "year": "1910",
+    "coverUrl": null,
+    "coverStatus": "fallback"
+  },
+  {
+    "id": "back-to-basics-openings",
+    "slug": "back-to-basics-openings",
+    "title": "Back to Basics: Openings",
+    "author": "Carsten Hansen",
+    "year": "2010",
+    "coverUrl": null,
+    "coverStatus": "fallback"
+  },
+  {
+    "id": "chess-openings-marshall",
+    "slug": "chess-openings-marshall",
+    "title": "Chess Openings",
+    "author": "Frank James Marshall",
+    "year": "1904",
+    "coverUrl": null,
+    "coverStatus": "fallback"
+  },
+  {
+    "id": "modern-chess-instructor-steinitz",
+    "slug": "modern-chess-instructor-steinitz",
+    "title": "The Modern Chess Instructor",
+    "author": "Wilhelm Steinitz",
+    "year": "1889",
+    "coverUrl": null,
+    "coverStatus": "fallback"
+  },
+  {
+    "id": "modern-chess-openings-15",
+    "slug": "modern-chess-openings-15",
+    "title": "Modern Chess Openings (15th Edition)",
+    "author": "GM Nick de Firmian",
+    "year": "2008",
+    "coverUrl": null,
+    "coverStatus": "fallback"
+  },
+  {
+    "id": "python-strategy-petrosian",
+    "slug": "python-strategy-petrosian",
+    "title": "Python Strategy",
+    "author": "GM Tigran Petrosian",
+    "year": "1983",
+    "coverUrl": null,
+    "coverStatus": "fallback"
+  },
+  {
+    "id": "improve-your-chess-now-tisdall",
+    "slug": "improve-your-chess-now-tisdall",
+    "title": "Improve Your Chess Now",
+    "author": "GM Jonathan Tisdall",
+    "year": "1997",
+    "coverUrl": null,
+    "coverStatus": "fallback"
+  },
+  {
+    "id": "application-of-chess-theory-geller",
+    "slug": "application-of-chess-theory-geller",
+    "title": "The Application of Chess Theory",
+    "author": "GM Yefim Geller",
+    "year": "1984",
+    "coverUrl": null,
+    "coverStatus": "fallback"
+  },
+  {
+    "id": "64-great-chess-games",
+    "slug": "64-great-chess-games",
+    "title": "64 Great Chess Games",
+    "author": "Master Archive Collection",
+    "year": "2004",
+    "coverUrl": null,
+    "coverStatus": "fallback"
+  },
+  {
+    "id": "the-unknown-bobby-fischer",
+    "slug": "the-unknown-bobby-fischer",
+    "title": "The Unknown Bobby Fischer",
+    "author": "IM John Donaldson & Eric Tangborn",
+    "year": "1999",
+    "coverUrl": null,
+    "coverStatus": "fallback"
+  }
+]

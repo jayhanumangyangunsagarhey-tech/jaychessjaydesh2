@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F191E" />
+      <stop offset="60%" stop-color="#172833" />
+      <stop offset="100%" stop-color="#0E4B68" />
+    </linearGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#58CC02" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="url(#ring)" stroke-width="10" opacity="0.45" />
+  <g transform="translate(88 84) scale(5.25)">
+    <ellipse cx="32" cy="56.5" rx="18" ry="2.6" fill="#000000" opacity="0.35" />
+    <path d="M15 54.5C15 51.5 18 49.5 21 49.5H45C48 49.5 51 51.5 51 54.5V56H15V54.5Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.2" stroke-linejoin="round" />
+    <path d="M19 49.5L21 45H45L47 49.5H19Z" fill="#E2E8F0" stroke="#0F172A" stroke-width="2.1" stroke-linejoin="round" />
+    <path d="M23 45C22.8 36 30 33.5 29.8 25.2C27.4 26.8 23.6 29.5 19.8 31.2C17.2 32.3 14.5 31.5 13.8 28.8C13.2 26.7 15.2 24.4 17.1 21.8C19.2 18.8 21.6 15.2 22.8 12.8C22.4 10.6 23.5 8.1 25.4 6.8C26.4 8.6 27.6 9.8 28.6 10.5C30.4 7.9 33.2 6.8 35.1 7.3C35.3 9.2 34.9 10.8 34.4 11.9C44.5 13.8 50.8 23.4 48.2 45H23Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M35.2 13.8C42.2 16 46.8 23.8 45.2 43.2H41.4C42.4 27 38.6 18.5 33.6 15.4L35.2 13.8Z" fill="#CBD5E1" />
+    <circle cx="24.2" cy="18.2" r="1.65" fill="#0F172A" />
+    <circle cx="23.8" cy="17.8" r="0.5" fill="#FFFFFF" />
+    <ellipse cx="16.6" cy="27.3" rx="1.25" ry="0.85" transform="rotate(-24 16.6 27.3)" fill="#0F172A" />
+  </g>
+</svg>

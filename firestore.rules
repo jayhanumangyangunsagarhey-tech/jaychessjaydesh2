@@ -1,0 +1,240 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Pillar 3: Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidRatings(r) {
+      return r is map
+        && r.keys().hasOnly(['rapid', 'blitz', 'bullet', 'daily', 'bestRapid', 'bestBlitz', 'bestBullet'])
+        && (!('rapid' in r) || (r.rapid is number && r.rapid >= 0 && r.rapid <= 4000))
+        && (!('blitz' in r) || (r.blitz is number && r.blitz >= 0 && r.blitz <= 4000))
+        && (!('bullet' in r) || (r.bullet is number && r.bullet >= 0 && r.bullet <= 4000))
+        && (!('daily' in r) || (r.daily is number && r.daily >= 0 && r.daily <= 4000))
+        && (!('bestRapid' in r) || (r.bestRapid is number && r.bestRapid >= 0 && r.bestRapid <= 4000))
+        && (!('bestBlitz' in r) || (r.bestBlitz is number && r.bestBlitz >= 0 && r.bestBlitz <= 4000))
+        && (!('bestBullet' in r) || (r.bestBullet is number && r.bestBullet >= 0 && r.bestBullet <= 4000));
+    }
+
+    function isValidStudySummary(s) {
+      return s is map
+        && s.keys().hasOnly([
+          'gamesStudied',
+          'winRate',
+          'whiteWinRate',
+          'blackWinRate',
+          'topWhiteOpening',
+          'topBlackOpening',
+          'mostMistakePhase',
+          'coachTip'
+        ])
+        && (!('gamesStudied' in s) || (s.gamesStudied is number && s.gamesStudied >= 0 && s.gamesStudied <= 100))
+        && (!('winRate' in s) || (s.winRate is number && s.winRate >= 0 && s.winRate <= 100))
+        && (!('whiteWinRate' in s) || (s.whiteWinRate is number && s.whiteWinRate >= 0 && s.whiteWinRate <= 100))
+        && (!('blackWinRate' in s) || (s.blackWinRate is number && s.blackWinRate >= 0 && s.blackWinRate <= 100))
+        && (!('topWhiteOpening' in s) || (s.topWhiteOpening is string && s.topWhiteOpening.size() <= 120))
+        && (!('topBlackOpening' in s) || (s.topBlackOpening is string && s.topBlackOpening.size() <= 120))
+        && (!('mostMistakePhase' in s) || (s.mostMistakePhase is string && s.mostMistakePhase.size() <= 32))
+        && (!('coachTip' in s) || (s.coachTip is string && s.coachTip.size() <= 360));
+    }
+
+    function isValidSolvedPuzzleIds(ids) {
+      return ids is list
+        && ids.size() <= 2000
+        && (ids.size() == 0 || (ids[0] is int && ids[0] > 0));
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'chessComUsername',
+          'preferredFormat',
+          'goal',
+          'puzzleSolvedCount',
+          'puzzleStreak',
+          'syncedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'emailVerified',
+          'displayName',
+          'chessComUsername',
+          'preferredFormat',
+          'goal',
+          'avatarUrl',
+          'chessComTitle',
+          'chessComFollowers',
+          'chessComCountry',
+          'chessComUrl',
+          'ratings',
+          'studySummary',
+          'solvedPuzzleIds',
+          'puzzleSolvedCount',
+          'puzzleStreak',
+          'syncedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('emailVerified' in data) || (data.emailVerified is bool && data.emailVerified == request.auth.token.email_verified))
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.chessComUsername is string
+        && data.chessComUsername.size() <= 64
+        && (data.chessComUsername == '' || data.chessComUsername.matches('^[a-zA-Z0-9_\\-]+$'))
+        && data.preferredFormat is string
+        && data.preferredFormat in ['rapid', 'blitz', 'bullet', 'daily']
+        && data.goal is string
+        && data.goal.size() <= 160
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500))
+        && (!('chessComTitle' in data) || (data.chessComTitle is string && data.chessComTitle.size() <= 16))
+        && (!('chessComFollowers' in data) || (data.chessComFollowers is number && data.chessComFollowers >= 0 && data.chessComFollowers <= 100000000))
+        && (!('chessComCountry' in data) || (data.chessComCountry is string && data.chessComCountry.size() <= 120))
+        && (!('chessComUrl' in data) || (data.chessComUrl is string && data.chessComUrl.size() <= 300))
+        && (!('ratings' in data) || isValidRatings(data.ratings))
+        && (!('studySummary' in data) || isValidStudySummary(data.studySummary))
+        && (!('solvedPuzzleIds' in data) || isValidSolvedPuzzleIds(data.solvedPuzzleIds))
+        && data.puzzleSolvedCount is number
+        && data.puzzleSolvedCount >= 0
+        && data.puzzleSolvedCount <= 1000000
+        && data.puzzleStreak is number
+        && data.puzzleStreak >= 0
+        && data.puzzleStreak <= 100000
+        && data.syncedAt is string
+        && data.syncedAt.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isProfileSyncUpdate() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'displayName',
+        'chessComUsername',
+        'preferredFormat',
+        'goal',
+        'avatarUrl',
+        'chessComTitle',
+        'chessComFollowers',
+        'chessComCountry',
+        'chessComUrl',
+        'ratings',
+        'studySummary',
+        'email',
+        'emailVerified',
+        'syncedAt',
+        'updatedAt'
+      ]);
+    }
+
+    function isPuzzleProgressUpdate() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'puzzleSolvedCount',
+        'puzzleStreak',
+        'solvedPuzzleIds',
+        'updatedAt'
+      ]);
+    }
+
+    // Private owner-only user profiles
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isProfileSyncUpdate() || isPuzzleProgressUpdate());
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+
+    function isValidCommunityMessage(data) {
+      return data.keys().hasAll(['uid', 'authorName', 'text', 'room', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'authorName', 'authorAvatar', 'text', 'imageDataUrl', 'room', 'createdAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 60
+        && (!('authorAvatar' in data) || (data.authorAvatar is string && data.authorAvatar.size() <= 400 && (data.authorAvatar == '' || data.authorAvatar.matches('^https://.*'))))
+        && (!('imageDataUrl' in data) || (data.imageDataUrl is string && data.imageDataUrl.size() <= 260000 && (data.imageDataUrl == '' || data.imageDataUrl.matches('^data:image/(jpeg|png|webp|gif);base64,.+'))))
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 500
+        && data.room is string
+        && data.room in ['general', 'openings', 'tactics', 'endgames']
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    // Live community chat messages (no PII; readable by signed-in users, writable by verified authors only)
+    match /community_messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId);
+      allow list: if isSignedIn()
+        && resource.data.room in ['general', 'openings', 'tactics', 'endgames']
+        && request.query.limit <= 100;
+      allow create: if isVerifiedUser()
+        && isValidId(messageId)
+        && isValidCommunityMessage(incoming());
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(messageId)
+        && existing().uid == request.auth.uid;
+    }
+
+    // Server-managed collections (strictly denied to all client SDK callers)
+    match /server_users/{docId} {
+      allow read, write: if false;
+    }
+    match /server_email_otps/{docId} {
+      allow read, write: if false;
+    }
+    match /server_analytics/{docId} {
+      allow read, write: if false;
+    }
+  }
+}
