@@ -385,7 +385,13 @@ async function tryBackendJson<T>(
   }
 
   const contentType = (res.headers.get('content-type') || '').toLowerCase();
-  if (res.status === 404 || res.status === 405 || !contentType.includes('application/json')) {
+  if (!contentType.includes('application/json')) {
+    if (res.status >= 500) {
+      throw new Error(`Backend server error (${res.status}). Check Vercel Function logs and environment variables.`);
+    }
+    return { mode: 'static' };
+  }
+  if (res.status === 404 || res.status === 405) {
     return { mode: 'static' };
   }
 
