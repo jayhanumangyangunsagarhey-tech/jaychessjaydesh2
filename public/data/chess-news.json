@@ -6,42 +6,31 @@
     "summary": "Javokhir Sindarov closed out the 14-game match in Geneva with a 7.5–5.5 score over defending champion Gukesh D, avoiding rapid tiebreaks. The victory makes Sindarov the new classical world champion following his earlier win at the 2026 Candidates Tournament.",
     "imageUrl": "/news/world-championship-2026.webp",
     "imageAlt": "Carved wooden Staunton pieces mid-game on a championship board in Geneva beside a digital clock",
-    "sourceName": "FIDE",
-    "sourceUrl": "https://www.fide.com/",
+    "sourceName": "Chess.com",
+    "sourceUrl": "https://www.chess.com/news",
     "publishedAt": "2026-12-18T08:15:00.000Z"
   },
   {
-    "id": "world-rapid-blitz-istanbul-late-entries",
-    "title": "FIDE outlines limited late-entry rules for World Rapid and Blitz in Istanbul",
-    "category": "Ratings & Policy",
-    "summary": "Following the extended December 11 registration deadline, FIDE confirmed that remaining places for the Istanbul championships will be assigned strictly by rating priority. The over-the-board event runs December 25 to 30 with full open and women's fields.",
+    "id": "fide-world-rapid-2026-chess-results",
+    "title": "FIDE World Rapid & Blitz Championships 2026 pairings published on Chess-Results",
+    "category": "Tournaments",
+    "summary": "Official round pairings, starting rank lists, and live federation tables for the Open and Women's World Rapid and Blitz Championships are now live on Chess-Results.com.",
     "imageUrl": "/news/rapid-blitz-istanbul-2026.webp",
     "imageAlt": "Wooden knight and digital DGT chess clock on a dark slate table during rapid play",
-    "sourceName": "FIDE",
-    "sourceUrl": "https://www.fide.com/",
+    "sourceName": "Chess-Results.com",
+    "sourceUrl": "https://chess-results.com/fed.aspx?lan=1&fed=FID",
     "publishedAt": "2026-12-18T06:40:00.000Z"
   },
   {
     "id": "sunway-sitges-2026-rounds-underway",
     "title": "Sunway Sitges International Festival enters decisive middle rounds",
     "category": "Tournaments",
-    "summary": "The 13th edition of the 10-round classical Swiss in Sitges features an international field competing for over €25,000 in prizes. Top seeds including Jules Moussard, Brandon Jacobson, and Maxime Lagarde remain in contention through December 22.",
+    "summary": "The 13th edition of the 10-round classical Swiss in Sitges features an international field competing for over €25,000 in prizes. Top seeds including Jules Moussard, Brandon Jacobson, and Maxime Lagarde remain in contention.",
     "imageUrl": "/news/sunway-sitges-2026.webp",
     "imageAlt": "Rows of wooden chessboards illuminated by coastal daylight inside a tournament hall in Sitges",
-    "sourceName": "The Week in Chess",
-    "sourceUrl": "https://theweekinchess.com/",
+    "sourceName": "Chess-Results.com",
+    "sourceUrl": "https://chess-results.com/fed.aspx?lan=1",
     "publishedAt": "2026-12-17T19:30:00.000Z"
-  },
-  {
-    "id": "annotated-tournament-books-winter-reading",
-    "title": "Annotated classics and tournament chronicles lead winter chess publishing",
-    "category": "Culture",
-    "summary": "Publishers report steady demand for annotated game collections and endgame manuals alongside digital broadcast coverage. Readers increasingly pair physical study editions with engine-assisted move replay to examine classical themes.",
-    "imageUrl": "/news/chess-books-culture-2026.webp",
-    "imageAlt": "Stack of clothbound chess books next to a walnut chessboard and brass desk lamp",
-    "sourceName": "ChessBase",
-    "sourceUrl": "https://en.chessbase.com/",
-    "publishedAt": "2026-12-17T16:10:00.000Z"
   },
   {
     "id": "abdusattorov-defends-london-classic-masters",
@@ -61,30 +50,19 @@
     "summary": "Carlsen finished tied on 9 points with Nihal Sarin and Maxime Vachier-Lagrave before prevailing on the event tiebreak formula. The rapid fixture concluded alongside one of the largest open weekend festivals held in the United Kingdom.",
     "imageUrl": "/src/assets/images/news_super_rapid_1797670431456.jpg",
     "imageAlt": "Player reaching to press a digital chess clock during an intense rapid tiebreak match",
-    "sourceName": "London Chess Classic",
-    "sourceUrl": "https://www.londonchessclassic.com/",
+    "sourceName": "Chess.com",
+    "sourceUrl": "https://www.chess.com/news",
     "publishedAt": "2026-12-17T12:00:00.000Z"
-  },
-  {
-    "id": "womens-circuit-2026-2027-tar-framework",
-    "title": "FIDE reiterates Women's Circuit rating thresholds for 2026–2027 events",
-    "category": "Ratings & Policy",
-    "summary": "Eligible rapid and blitz tournaments counting toward the Women's Circuit cycle must generally meet a minimum Tournament Average Rating near 2300. Accumulated points feed directly into qualification pathways for the next Women's Candidates tournament.",
-    "imageUrl": "/src/assets/images/news_womens_circuit_1797670431739.jpg",
-    "imageAlt": "Two focused female grandmasters playing across a walnut board at a championship venue",
-    "sourceName": "FIDE",
-    "sourceUrl": "https://www.fide.com/",
-    "publishedAt": "2026-12-17T10:15:00.000Z"
   },
   {
     "id": "asian-indoor-games-riyadh-chess",
     "title": "Chess competitions continue at the 2026 Asian Indoor Games in Riyadh",
     "category": "Tournaments",
-    "summary": "National squads are contesting standard, rapid, and blitz medals in Riyadh through December 21. Strong youth and senior rosters from Central, South, and East Asia highlight the closing stretch of the international calendar.",
+    "summary": "National squads are contesting standard, rapid, and blitz medals in Riyadh. Strong youth and senior rosters from Central, South, and East Asia highlight the closing stretch of the international calendar.",
     "imageUrl": "/src/assets/images/news_riyadh_games_1797670431441.jpg",
     "imageAlt": "Wide-angle view of long rows of wooden chessboards at an international team championship hall",
-    "sourceName": "FIDE",
-    "sourceUrl": "https://www.fide.com/",
+    "sourceName": "Chess-Results.com",
+    "sourceUrl": "https://chess-results.com/fed.aspx?lan=1&fed=FID",
     "publishedAt": "2026-12-17T08:45:00.000Z"
   },
   {
@@ -94,8 +72,8 @@
     "summary": "Super-GMs above 2700 Elo — including Arjun Erigaisi, Fabiano Caruana, Nodirbek Abdusattorov, and Vincent Keymer — are chasing final Circuit points ahead of the next cycle cutoff, with classical open tiebreaks deciding top spots.",
     "imageUrl": "/src/assets/images/news_elite_2700_1797670431642.jpg",
     "imageAlt": "Close-up of a rosewood king and white queen during a super grandmaster endgame",
-    "sourceName": "2700chess",
-    "sourceUrl": "https://2700chess.com/",
+    "sourceName": "Chess.com",
+    "sourceUrl": "https://www.chess.com/news",
     "publishedAt": "2026-12-18T11:20:00.000Z"
   },
   {
@@ -113,7 +91,7 @@
     "id": "2500-plus-online-titled-tuesday-watch",
     "title": "2500+ titled specialists dominate year-end blitz and rapid fields",
     "category": "2500+ Elite",
-    "summary": "High-rated grandmasters crossing 2500 classical and 3000 online blitz continue using weekly Swiss events to sharpen sideline openings before the Istanbul World Rapid and Blitz Championships.",
+    "summary": "High-rated grandmasters crossing 2500 classical and 3000 online blitz continue using weekly Swiss events to sharpen sideline openings before the World Rapid and Blitz Championships.",
     "imageUrl": "/news/rapid-blitz-istanbul-2026.webp",
     "imageAlt": "Wooden knight and digital DGT chess clock on a dark slate table during rapid play",
     "sourceName": "Chess.com",
@@ -127,8 +105,8 @@
     "summary": "From rapid upsets over 2600+ veterans to disciplined classical endgame conversions, the newest wave of junior prodigies is reshaping open tournament pairings and national squad selections heading into 2027.",
     "imageUrl": "/news/sunway-sitges-2026.webp",
     "imageAlt": "Rows of wooden chessboards illuminated by daylight inside an open tournament hall",
-    "sourceName": "Lichess",
-    "sourceUrl": "https://lichess.org/blog",
+    "sourceName": "Chess.com",
+    "sourceUrl": "https://www.chess.com/news",
     "publishedAt": "2026-12-18T07:50:00.000Z"
   }
 ]

@@ -96,6 +96,7 @@ interface ChessBoardProps {
   inspectMode?: boolean;
   squareHighlights?: Partial<Record<Square, 'found' | 'missed' | 'wrong'>>;
   onSquareInspect?: (sq: Square) => void;
+  autoCenterOnMount?: boolean;
 }
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -242,19 +243,23 @@ export const ChessBoard: React.FC<ChessBoardProps> = React.memo(({
   inspectMode = false,
   squareHighlights,
   onSquareInspect,
+  autoCenterOnMount = false,
 }) => {
   const prefs = useBoardPreferences();
   const activeBoardTheme = theme ?? prefs.boardTheme;
   const activePieceTheme = pieceTheme ?? prefs.pieceTheme;
   const legalHighlightsEnabled = showLegalMoves ?? prefs.showLegalMoves;
 
+  const boardRootRef = useRef<HTMLDivElement | null>(null);
+  const didAutoCenterRef = useRef(false);
+
   useEffect(() => {
-    if (!interactive) return;
     if (typeof window === 'undefined' || window.innerWidth >= 1024) return;
-    scheduleCenterActiveBoard();
-    // Only on initial mount of an interactive board on mobile/tablet
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!interactive && !autoCenterOnMount) return;
+    if (didAutoCenterRef.current) return;
+    didAutoCenterRef.current = true;
+    scheduleCenterActiveBoard({ target: boardRootRef.current });
+  }, [interactive, autoCenterOnMount]);
 
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [dragState, setDragState] = useState<DragGhostState | null>(null);
@@ -690,8 +695,10 @@ export const ChessBoard: React.FC<ChessBoardProps> = React.memo(({
 
   return (
     <div
+      ref={boardRootRef}
       data-chessboard-root="true"
       data-chessboard-interactive={interactive ? 'true' : 'false'}
+      data-chessboard-primary={interactive || autoCenterOnMount ? 'true' : 'false'}
       className={
         isRanch
           ? `ranch-board-outer relative select-none w-full rounded-[20px] sm:rounded-[26px] overflow-hidden shadow-[0_20px_42px_-14px_rgba(68,46,18,0.45)] ring-2 ring-[#C7AE83]/70 box-border ${

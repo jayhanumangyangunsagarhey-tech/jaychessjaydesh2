@@ -1,7 +1,7 @@
 import VoiceToggle from './components/VoiceToggle';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { scheduleCenterActiveBoard } from './lib/centerActiveBoard';
+import { cancelScheduledBoardCenter, scheduleCenterActiveBoard } from './lib/centerActiveBoard';
 import { motion } from 'motion/react';
 import { Chess, PieceSymbol, Square } from 'chess.js';
 import {
@@ -533,7 +533,11 @@ export default function App() {
         window.history.pushState(null, '', targetPath);
       }
       window.scrollTo({ top: 0, behavior: 'auto' });
-      scheduleCenterActiveBoard({ force: true });
+      if (resolvedTab === 'home') {
+        cancelScheduledBoardCenter();
+      } else {
+        scheduleCenterActiveBoard({ force: true });
+      }
     }
   }, [trainingSubPage, activeFriendGameId]);
 

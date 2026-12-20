@@ -4,7 +4,6 @@ import { BoardThemeId, PieceThemeId } from '../types/chess';
 import { useBoardPreferences } from '../context/BoardPreferencesContext';
 import { BOARD_THEMES } from './ChessBoard';
 import { ChessPiece, PIECE_THEMES } from './ChessPiece';
-import { playChessSound } from '../utils/sound';
 
 interface BoardSettingsModalProps {
   isOpen: boolean;
@@ -187,24 +186,6 @@ export const BoardSettingsModal: React.FC<BoardSettingsModalProps> = ({ isOpen, 
               <span>{soundMuted ? 'Muted' : 'On'}</span>
             </button>
           </div>
-
-          {!soundMuted && (
-            <div className="flex items-center gap-2 pt-1">
-              <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8] mr-auto">
-                Preview audio:
-              </span>
-              {(['move', 'capture', 'check'] as const).map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  onClick={() => playChessSound(kind)}
-                  className="px-2.5 py-1 rounded-lg bg-[#F4F6F8] dark:bg-[#131D24] border border-[#DCE2E8] dark:border-[#2A3B47] hover:border-[#1CB0F6] text-[11px] font-semibold capitalize text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer"
-                >
-                  {kind}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
 
         <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] leading-relaxed pt-1 border-t border-[#E8EDF2] dark:border-[#263642]">

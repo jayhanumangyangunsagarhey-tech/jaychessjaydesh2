@@ -137,8 +137,10 @@ export const CoachScheduleInteractiveModal: React.FC<CoachScheduleInteractiveMod
   const [ply, setPly] = useState(initialPly);
   const [flipped, setFlipped] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [sandboxFen, setSandboxFen] = useState<string | null>(null);
-  const [sandboxLastMove, setSandboxLastMove] = useState<{ from: Square; to: Square } | null>(null);
+  const [sandboxFrames, setSandboxFrames] = useState<
+    Array<{ fen: string; lastMove: { from: Square; to: Square }; san: string }>
+  >([]);
+  const [sandboxIdx, setSandboxIdx] = useState<number>(-1);
   const [sandboxCoachFeedback, setSandboxCoachFeedback] = useState<string | null>(null);
   const [replayNonce, setReplayNonce] = useState(0);
   const [justCompletedBanner, setJustCompletedBanner] = useState(false);
@@ -149,8 +151,8 @@ export const CoachScheduleInteractiveModal: React.FC<CoachScheduleInteractiveMod
     setPly(initialPly);
     setFlipped(lesson.playerSide === 'b');
     setIsPlaying(false);
-    setSandboxFen(null);
-    setSandboxLastMove(null);
+    setSandboxFrames([]);
+    setSandboxIdx(-1);
     setSandboxCoachFeedback(null);
     setJustCompletedBanner(false);
     setMascotMood(isCompleted ? 'celebrate' : 'talk');
@@ -179,9 +181,11 @@ export const CoachScheduleInteractiveModal: React.FC<CoachScheduleInteractiveMod
   if (!lesson || typeof document === 'undefined') return null;
 
   const activeNode = timeline[Math.min(ply, timeline.length - 1)] ?? timeline[0];
-  const displayFen = sandboxFen || activeNode?.fen || new Chess().fen();
-  const displayLastMove = sandboxFen
-    ? sandboxLastMove
+  const activeSandboxNode =
+    sandboxIdx >= 0 && sandboxIdx < sandboxFrames.length ? sandboxFrames[sandboxIdx] : null;
+  const displayFen = activeSandboxNode?.fen || activeNode?.fen || new Chess().fen();
+  const displayLastMove = activeSandboxNode
+    ? activeSandboxNode.lastMove
     : activeNode?.from && activeNode?.to
       ? { from: activeNode.from, to: activeNode.to }
       : null;
@@ -189,13 +193,40 @@ export const CoachScheduleInteractiveModal: React.FC<CoachScheduleInteractiveMod
   const stepTo = (nextPly: number) => {
     const clamped = Math.max(0, Math.min(timeline.length - 1, nextPly));
     setIsPlaying(false);
-    setSandboxFen(null);
-    setSandboxLastMove(null);
+    setSandboxFrames([]);
+    setSandboxIdx(-1);
     setSandboxCoachFeedback(null);
     setPly(clamped);
     setReplayNonce((n) => n + 1);
     setMascotMood('talk');
     playCoachScheduleSound('move', isMuted);
+  };
+
+  const handleStepBackward = () => {
+    if (sandboxIdx > 0) {
+      setSandboxIdx((i) => i - 1);
+      setReplayNonce((n) => n + 1);
+      playCoachScheduleSound('move', isMuted);
+      return;
+    }
+    if (sandboxIdx === 0) {
+      setSandboxIdx(-1);
+      setSandboxCoachFeedback(null);
+      setReplayNonce((n) => n + 1);
+      playCoachScheduleSound('move', isMuted);
+      return;
+    }
+    stepTo(ply - 1);
+  };
+
+  const handleStepForward = () => {
+    if (sandboxFrames.length > 0 && sandboxIdx < sandboxFrames.length - 1) {
+      setSandboxIdx((i) => i + 1);
+      setReplayNonce((n) => n + 1);
+      playCoachScheduleSound('move', isMuted);
+      return;
+    }
+    stepTo(ply + 1);
   };
 
   const handleBoardMove = (move: { from: Square; to: Square; promotion?: PieceSymbol }): boolean => {
@@ -209,8 +240,12 @@ export const CoachScheduleInteractiveModal: React.FC<CoachScheduleInteractiveMod
       if (!played) return false;
 
       setIsPlaying(false);
-      setSandboxFen(game.fen());
-      setSandboxLastMove({ from: move.from, to: move.to });
+      const nextFrames = [
+        ...sandboxFrames.slice(0, sandboxIdx + 1),
+        { fen: game.fen(), lastMove: { from: move.from, to: move.to }, san: played.san },
+      ];
+      setSandboxFrames(nextFrames);
+      setSandboxIdx(nextFrames.length - 1);
       setReplayNonce((n) => n + 1);
       setMascotMood('talk');
       playCoachScheduleSound('move', isMuted);
@@ -360,7 +395,7 @@ export const CoachScheduleInteractiveModal: React.FC<CoachScheduleInteractiveMod
                   <button
                     type="button"
                     onClick={() => stepTo(0)}
-                    disabled={ply === 0 && !sandboxFen}
+                    disabled={ply === 0 && sandboxIdx < 0}
                     aria-label="First move"
                     className="min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-[#1A232B] border-2 border-b-4 border-[#E5E5E5] dark:border-[#2C3741] active:translate-y-[3px] active:border-b-0 disabled:opacity-45 text-[#1E293B] dark:text-white cursor-pointer transition-all"
                   >
@@ -368,8 +403,8 @@ export const CoachScheduleInteractiveModal: React.FC<CoachScheduleInteractiveMod
                   </button>
                   <button
                     type="button"
-                    onClick={() => stepTo(ply - 1)}
-                    disabled={ply === 0 && !sandboxFen}
+                    onClick={handleStepBackward}
+                    disabled={ply === 0 && sandboxIdx < 0}
                     aria-label="Previous move"
                     className="min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-[#1A232B] border-2 border-b-4 border-[#E5E5E5] dark:border-[#2C3741] active:translate-y-[3px] active:border-b-0 disabled:opacity-45 text-[#1E293B] dark:text-white cursor-pointer transition-all"
                   >
@@ -378,8 +413,8 @@ export const CoachScheduleInteractiveModal: React.FC<CoachScheduleInteractiveMod
                   <button
                     type="button"
                     onClick={() => {
-                      setSandboxFen(null);
-                      setSandboxLastMove(null);
+                      setSandboxFrames([]);
+                      setSandboxIdx(-1);
                       setIsPlaying((p) => !p);
                     }}
                     className="min-h-[40px] px-3.5 rounded-xl bg-[#1CB0F6] hover:bg-[#1899D6] border-2 border-b-4 border-[#1899D6] active:translate-y-[3px] active:border-b-0 text-white text-xs font-display font-black inline-flex items-center gap-1.5 cursor-pointer transition-all"
@@ -389,8 +424,11 @@ export const CoachScheduleInteractiveModal: React.FC<CoachScheduleInteractiveMod
                   </button>
                   <button
                     type="button"
-                    onClick={() => stepTo(ply + 1)}
-                    disabled={ply >= timeline.length - 1 && !sandboxFen}
+                    onClick={handleStepForward}
+                    disabled={
+                      ply >= timeline.length - 1 &&
+                      (sandboxFrames.length === 0 || sandboxIdx >= sandboxFrames.length - 1)
+                    }
                     aria-label="Next move"
                     className="min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-[#1A232B] border-2 border-b-4 border-[#E5E5E5] dark:border-[#2C3741] active:translate-y-[3px] active:border-b-0 disabled:opacity-45 text-[#1E293B] dark:text-white cursor-pointer transition-all"
                   >
@@ -399,7 +437,7 @@ export const CoachScheduleInteractiveModal: React.FC<CoachScheduleInteractiveMod
                   <button
                     type="button"
                     onClick={() => stepTo(timeline.length - 1)}
-                    disabled={ply >= timeline.length - 1 && !sandboxFen}
+                    disabled={ply >= timeline.length - 1 && sandboxIdx < 0}
                     aria-label="Last move"
                     className="min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-[#1A232B] border-2 border-b-4 border-[#E5E5E5] dark:border-[#2C3741] active:translate-y-[3px] active:border-b-0 disabled:opacity-45 text-[#1E293B] dark:text-white cursor-pointer transition-all"
                   >
@@ -408,7 +446,7 @@ export const CoachScheduleInteractiveModal: React.FC<CoachScheduleInteractiveMod
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  {sandboxFen && (
+                  {sandboxFrames.length > 0 && (
                     <button
                       type="button"
                       onClick={() => stepTo(ply)}
@@ -459,7 +497,7 @@ export const CoachScheduleInteractiveModal: React.FC<CoachScheduleInteractiveMod
               </div>
 
               {/* Scrollable Move Chips */}
-              {timeline.length > 1 && (
+              {(timeline.length > 1 || sandboxFrames.length > 0) && (
                 <div className="rounded-2xl bg-white dark:bg-[#1A232B] border-2 border-b-4 border-[#E5E5E5] dark:border-[#2C3741] p-3.5 space-y-2">
                   <div className="flex items-center justify-between text-[11px] font-mono font-black text-[#64748B] dark:text-[#94A3B8]">
                     <span>Moves ({timeline.length - 1} ply)</span>
@@ -470,7 +508,7 @@ export const CoachScheduleInteractiveModal: React.FC<CoachScheduleInteractiveMod
                   <div className="max-h-36 overflow-y-auto flex flex-wrap gap-1.5 pr-1">
                     {timeline.slice(1).map((node, idx) => {
                       const targetPly = idx + 1;
-                      const active = ply === targetPly && !sandboxFen;
+                      const active = ply === targetPly && sandboxIdx < 0;
                       const movePrefix = idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}. ` : '';
                       return (
                         <button
@@ -488,6 +526,24 @@ export const CoachScheduleInteractiveModal: React.FC<CoachScheduleInteractiveMod
                         </button>
                       );
                     })}
+                    {sandboxFrames.map((sf, sIdx) => (
+                      <button
+                        key={`sb-${sIdx}-${sf.san}`}
+                        type="button"
+                        onClick={() => {
+                          setSandboxIdx(sIdx);
+                          setReplayNonce((n) => n + 1);
+                          playCoachScheduleSound('move', isMuted);
+                        }}
+                        className={`px-2 py-1 rounded-lg text-[11px] font-mono font-bold transition-colors cursor-pointer ${
+                          sandboxIdx === sIdx
+                            ? 'bg-[#58CC02] text-white'
+                            : 'bg-[#EEF7EA] dark:bg-[#1D2D23] text-[#2D5A3D] dark:text-[#86EFAC] hover:bg-[#DCFCE7]'
+                        }`}
+                      >
+                        Try: {sf.san}
+                      </button>
+                    ))}
                   </div>
                 </div>
               )}

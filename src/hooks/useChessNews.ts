@@ -50,8 +50,6 @@ function buildBroadcastItem(settings: SiteSettings): ChessNewsItem | null {
     Prodigies: '/src/assets/images/news_chess_prodigy_1797670433101.jpg',
     Championships: '/src/assets/images/news_super_rapid_1797670431456.jpg',
     Tournaments: '/src/assets/images/news_london_masters_1797670428293.jpg',
-    'Ratings & Policy': '/src/assets/images/news_womens_circuit_1797670431739.jpg',
-    Culture: '/news/chess-books-culture-2026.webp',
   };
 
   return {
@@ -151,6 +149,106 @@ export function useChessNews(): UseChessNewsState {
     loading,
     error,
     lastUpdated,
+    reload: () => void load(true),
+  };
+}
+
+export interface ChessResultsTournamentData {
+  id: string;
+  tnrId: string;
+  title: string;
+  url: string;
+  federation: string;
+  timeControl: string;
+  timeControlLabel: string;
+  updatedAgo: string;
+  isFide: boolean;
+}
+
+interface ChessResultsState {
+  fide: ChessResultsTournamentData[];
+  recent: ChessResultsTournamentData[];
+  updatedAt: string | null;
+  loading: boolean;
+  error: string | null;
+  reload: () => void;
+}
+
+let cachedTournaments: {
+  fide: ChessResultsTournamentData[];
+  recent: ChessResultsTournamentData[];
+  updatedAt: string;
+  fetchedAt: number;
+} | null = null;
+
+export function useChessResultsTournaments(): ChessResultsState {
+  const [fide, setFide] = useState<ChessResultsTournamentData[]>(
+    () => cachedTournaments?.fide ?? []
+  );
+  const [recent, setRecent] = useState<ChessResultsTournamentData[]>(
+    () => cachedTournaments?.recent ?? []
+  );
+  const [updatedAt, setUpdatedAt] = useState<string | null>(
+    () => cachedTournaments?.updatedAt ?? null
+  );
+  const [loading, setLoading] = useState<boolean>(cachedTournaments === null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async (force = false) => {
+    const isFresh =
+      cachedTournaments && Date.now() - cachedTournaments.fetchedAt < 10 * 60 * 1000;
+    if (!force && isFresh && cachedTournaments) {
+      setFide(cachedTournaments.fide);
+      setRecent(cachedTournaments.recent);
+      setUpdatedAt(cachedTournaments.updatedAt);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    try {
+      const url = force
+        ? '/api/tournaments/chess-results?refresh=1'
+        : '/api/tournaments/chess-results';
+      const res = await fetch(url, { cache: 'no-cache' });
+      if (!res.ok) {
+        throw new Error(`Unable to fetch Chess-Results tournaments (${res.status}).`);
+      }
+      const data = (await res.json()) as {
+        fide?: ChessResultsTournamentData[];
+        recent?: ChessResultsTournamentData[];
+        updatedAt?: string;
+      };
+      const fideList = Array.isArray(data.fide) ? data.fide : [];
+      const recentList = Array.isArray(data.recent) ? data.recent : [];
+      const ts = data.updatedAt || new Date().toISOString();
+      cachedTournaments = {
+        fide: fideList,
+        recent: recentList,
+        updatedAt: ts,
+        fetchedAt: Date.now(),
+      };
+      setFide(fideList);
+      setRecent(recentList);
+      setUpdatedAt(ts);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load Chess-Results tournaments.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load(false);
+  }, [load]);
+
+  return {
+    fide,
+    recent,
+    updatedAt,
+    loading,
+    error,
     reload: () => void load(true),
   };
 }

@@ -157,6 +157,7 @@ const ROOMS: CommunityChannelItem[] = [
   },
 ];
 
+const DEFAULT_ROOM_IDS = new Set<string>(['general', 'openings', 'tactics', 'endgames']);
 const QUICK_EMOJIS = ['👍', '🔥', '♟️', '👑', '🎯', '👏', '😄', '💡'];
 const MAX_MESSAGE_LEN = 500;
 const MAX_AUTHOR_LEN = 60;
@@ -236,6 +237,7 @@ export const CommunityChatView: React.FC<CommunityChatViewProps> = ({
 
   const [fbUser, setFbUser] = useState<FirebaseUser | null>(() => auth.currentUser);
   const [authReady, setAuthReady] = useState<boolean>(true);
+  const [forceApiChat, setForceApiChat] = useState<boolean>(false);
   const [messages, setMessages] = useState<CommunityMessage[]>([]);
   const [loadingMessages, setLoadingMessages] = useState<boolean>(false);
   const [draft, setDraft] = useState('');
@@ -324,21 +326,35 @@ export const CommunityChatView: React.FC<CommunityChatViewProps> = ({
 
   const isSignedIn = Boolean(userProfile || fbUser);
   const isGoogleVerified = Boolean(fbUser && fbUser.emailVerified);
+  const isDefaultRoom = DEFAULT_ROOM_IDS.has(activeRoom);
   const activeUid = fbUser?.uid || userProfile?.uid || '';
+
+  useEffect(() => {
+    setForceApiChat(false);
+  }, [activeRoom, isGoogleVerified]);
 
   const fetchApiMessages = useCallback(
     async (room: CommunityRoomId, showSpinner = false) => {
       if (showSpinner) setLoadingMessages(true);
       try {
-        const token = await getCombinedAuthToken();
+        let token = (await getCombinedAuthToken()) || (await getCombinedAuthToken(true));
         if (!token) {
           setMessages([]);
-          setErrorBanner('Please sign in with an active Love Chess account or Google to sync live chat.');
+          setErrorBanner('Please log in with an active Love Chess account or Google to sync live chat.');
           return;
         }
-        const res = await fetch(`/api/community/messages?room=${encodeURIComponent(room)}`, {
+        let res = await fetch(`/api/community/messages?room=${encodeURIComponent(room)}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
+        if (res.status === 401) {
+          const refreshed = await getCombinedAuthToken(true);
+          if (refreshed && refreshed !== token) {
+            token = refreshed;
+            res = await fetch(`/api/community/messages?room=${encodeURIComponent(room)}`, {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+          }
+        }
         const data = (await res.json().catch(() => ({}))) as {
           messages?: Array<{
             id: string;
@@ -374,7 +390,9 @@ export const CommunityChatView: React.FC<CommunityChatViewProps> = ({
         setErrorBanner(null);
         setMessages(list);
       } catch {
-        // Keep current messages during transient network hiccups
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+          setErrorBanner('You appear to be offline. Waiting for internet connection…');
+        }
       } finally {
         if (showSpinner) setLoadingMessages(false);
       }
@@ -382,7 +400,7 @@ export const CommunityChatView: React.FC<CommunityChatViewProps> = ({
     []
   );
 
-  // Live room feed: Firestore onSnapshot for Google-verified sessions, REST polling for all Love Chess accounts
+  // Live room feed: Firestore onSnapshot for default rooms + Google-verified sessions, REST polling otherwise or on fallback
   useEffect(() => {
     if (!authReady || !isSignedIn) {
       setMessages([]);
@@ -390,7 +408,7 @@ export const CommunityChatView: React.FC<CommunityChatViewProps> = ({
       return;
     }
 
-    if (!isGoogleVerified) {
+    if (!isGoogleVerified || !isDefaultRoom || forceApiChat) {
       setErrorBanner(null);
       void fetchApiMessages(activeRoom, true);
       const timer = window.setInterval(() => {
@@ -435,8 +453,6 @@ export const CommunityChatView: React.FC<CommunityChatViewProps> = ({
           };
         });
 
-        // Automatically hide vulgar/foul language, links, and video messages from chat;
-        // delete any violating message owned by the current signed-in user.
         const docs: CommunityMessage[] = [];
         for (const msg of rawDocs) {
           const check = checkChatMessageLocally(msg.text);
@@ -451,6 +467,7 @@ export const CommunityChatView: React.FC<CommunityChatViewProps> = ({
 
         docs.sort((a, b) => getTimeMs(a.createdAt) - getTimeMs(b.createdAt));
 
+        setErrorBanner(null);
         setMessages(docs);
         setLoadingMessages(false);
       },
@@ -460,8 +477,7 @@ export const CommunityChatView: React.FC<CommunityChatViewProps> = ({
         if (msg.toLowerCase().includes('quota')) {
           setErrorBanner('Daily community chat quota reached. Please try again tomorrow.');
         } else {
-          // Gracefully fall back to server API feed if Firestore client read is blocked
-          void fetchApiMessages(activeRoom, false);
+          setForceApiChat(true);
         }
         try {
           handleFirestoreError(err, OperationType.LIST, `community_messages/${activeRoom}`);
@@ -472,7 +488,7 @@ export const CommunityChatView: React.FC<CommunityChatViewProps> = ({
     );
 
     return () => unsubscribe();
-  }, [authReady, isSignedIn, isGoogleVerified, fbUser, activeRoom, fetchApiMessages]);
+  }, [authReady, isSignedIn, isGoogleVerified, isDefaultRoom, forceApiChat, fbUser, activeRoom, fetchApiMessages]);
 
   // Greet signed-in players from Natasha whenever they join a room
   useEffect(() => {
@@ -625,7 +641,11 @@ export const CommunityChatView: React.FC<CommunityChatViewProps> = ({
       setNewChannelTitle('');
       setNewChannelTagline('');
     } catch {
-      setErrorBanner('Connection error while creating channel.');
+      setErrorBanner(
+        typeof navigator !== 'undefined' && !navigator.onLine
+          ? 'No internet connection detected.'
+          : 'Could not create channel right now. Please try again.'
+      );
     } finally {
       setCreatingChannel(false);
     }
@@ -664,7 +684,11 @@ export const CommunityChatView: React.FC<CommunityChatViewProps> = ({
       );
       setIsManagingGuidelines(false);
     } catch {
-      setErrorBanner('Connection hiccup while updating guidelines.');
+      setErrorBanner(
+        typeof navigator !== 'undefined' && !navigator.onLine
+          ? 'No internet connection detected.'
+          : 'Could not update guidelines right now. Please try again.'
+      );
     } finally {
       setSavingGuidelines(false);
     }
@@ -781,18 +805,18 @@ export const CommunityChatView: React.FC<CommunityChatViewProps> = ({
     setModerationNotice(null);
     setEmojiPickerOpen(false);
 
-    try {
-      if (!isGoogleVerified) {
-        const token = await getCombinedAuthToken();
-        if (!token) {
-          setErrorBanner('Please sign in again with your Love Chess account to post.');
-          return;
-        }
-        const res = await fetch('/api/community/messages', {
+    const sendViaApi = async (): Promise<boolean> => {
+      let token = (await getCombinedAuthToken()) || (await getCombinedAuthToken(true));
+      if (!token) {
+        setErrorBanner('Please sign in again with your Love Chess account or Google to post.');
+        return false;
+      }
+      const postWithToken = (authTok: string) =>
+        fetch('/api/community/messages', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
+            Authorization: `Bearer ${authTok}`,
           },
           body: JSON.stringify({
             room: activeRoom,
@@ -802,64 +826,81 @@ export const CommunityChatView: React.FC<CommunityChatViewProps> = ({
             authorAvatar: authorAvatar || undefined,
           }),
         });
-        const data = (await res.json().catch(() => ({}))) as {
-          ok?: boolean;
-          message?: {
-            id: string;
-            uid: string;
-            authorName: string;
-            authorAvatar?: string;
-            text: string;
-            imageDataUrl?: string;
-            room: CommunityRoomId;
-            createdAtMs: number;
-          };
-          error?: string;
-          reason?: string;
-        };
-        if (!res.ok) {
-          if (data.reason) {
-            setModerationNotice(
-              data.error || 'Natasha blocked this message or image for safety reasons.'
-            );
-            if (
-              data.reason === 'nsfw' ||
-              data.reason === 'gore' ||
-              data.reason === 'video' ||
-              data.reason === 'unsafe_image'
-            ) {
-              setPendingImageDataUrl(null);
-            }
-          } else {
-            setErrorBanner(data.error || 'Message could not be sent. Please try again.');
-          }
-          return;
-        }
 
-        if (data.message) {
-          const posted = data.message;
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: posted.id,
-              uid: posted.uid,
-              authorName: posted.authorName,
-              authorAvatar: posted.authorAvatar || '',
-              text: posted.text,
-              imageDataUrl: posted.imageDataUrl,
-              room: posted.room,
-              createdAt: posted.createdAtMs,
-            },
-          ]);
-        } else {
-          void fetchApiMessages(activeRoom, false);
+      let res = await postWithToken(token);
+      if (res.status === 401) {
+        const refreshed = await getCombinedAuthToken(true);
+        if (refreshed && refreshed !== token) {
+          token = refreshed;
+          res = await postWithToken(token);
         }
-        setDraft('');
-        setPendingImageDataUrl(null);
+      }
+
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: {
+          id: string;
+          uid: string;
+          authorName: string;
+          authorAvatar?: string;
+          text: string;
+          imageDataUrl?: string;
+          room: CommunityRoomId;
+          createdAtMs: number;
+        };
+        error?: string;
+        reason?: string;
+      };
+      if (!res.ok) {
+        if (data.reason) {
+          setModerationNotice(
+            data.error || 'Natasha blocked this message or image for safety reasons.'
+          );
+          if (
+            data.reason === 'nsfw' ||
+            data.reason === 'gore' ||
+            data.reason === 'video' ||
+            data.reason === 'unsafe_image'
+          ) {
+            setPendingImageDataUrl(null);
+          }
+        } else {
+          setErrorBanner(data.error || 'Message could not be sent right now. Please try again.');
+        }
+        return false;
+      }
+
+      if (data.message) {
+        const posted = data.message;
+        setMessages((prev) => [
+          ...prev.filter((m) => m.id !== posted.id),
+          {
+            id: posted.id,
+            uid: posted.uid,
+            authorName: posted.authorName,
+            authorAvatar: posted.authorAvatar || '',
+            text: posted.text,
+            imageDataUrl: posted.imageDataUrl,
+            room: posted.room,
+            createdAt: posted.createdAtMs,
+          },
+        ]);
+      } else {
+        void fetchApiMessages(activeRoom, false);
+      }
+      setErrorBanner(null);
+      setDraft('');
+      setPendingImageDataUrl(null);
+      return true;
+    };
+
+    try {
+      if (!isGoogleVerified || !isDefaultRoom || forceApiChat) {
+        await sendViaApi();
         return;
       }
 
-      // Google-verified session: direct Firestore write after server moderation check
+      // Google-verified session on default room: server moderation check + direct Firestore write
       const serverCheck = await moderateMessageWithServer({
         text: cleaned || undefined,
         imageDataUrl: attachedImage || undefined,
@@ -882,14 +923,12 @@ export const CommunityChatView: React.FC<CommunityChatViewProps> = ({
         imageDataUrl?: string;
         room: CommunityRoomId;
         createdAt: ReturnType<typeof serverTimestamp>;
-        createdAtMs: number;
       } = {
         uid: activeUid,
         authorName,
         text: safeText,
         room: activeRoom,
         createdAt: serverTimestamp(),
-        createdAtMs: Date.now(),
       };
       if (authorAvatar) {
         payload.authorAvatar = authorAvatar;
@@ -898,21 +937,34 @@ export const CommunityChatView: React.FC<CommunityChatViewProps> = ({
         payload.imageDataUrl = attachedImage;
       }
 
-      await addDoc(collection(db, 'community_messages'), payload);
-      setDraft('');
-      setPendingImageDataUrl(null);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg.toLowerCase().includes('quota')) {
-        setErrorBanner('Daily community chat quota reached. Please try again tomorrow.');
-      } else {
-        setErrorBanner('Message could not be sent. Please check your connection and try again.');
-      }
       try {
-        handleFirestoreError(err, OperationType.CREATE, `community_messages/${activeRoom}`);
-      } catch {
-        // Logged
+        await addDoc(collection(db, 'community_messages'), payload);
+        setErrorBanner(null);
+        setDraft('');
+        setPendingImageDataUrl(null);
+      } catch (firestoreErr) {
+        const msg = firestoreErr instanceof Error ? firestoreErr.message : String(firestoreErr);
+        if (msg.toLowerCase().includes('quota')) {
+          setErrorBanner('Daily community chat quota reached. Please try again tomorrow.');
+          return;
+        }
+        try {
+          handleFirestoreError(firestoreErr, OperationType.CREATE, `community_messages/${activeRoom}`);
+        } catch {
+          // Logged
+        }
+        // Automatically fall back to REST API endpoint (uses Admin SDK / store) before failing
+        const sent = await sendViaApi();
+        if (sent) {
+          setForceApiChat(true);
+        }
       }
+    } catch {
+      setErrorBanner(
+        typeof navigator !== 'undefined' && !navigator.onLine
+          ? 'You appear to be offline. Please check your internet connection.'
+          : 'Message could not be sent right now. Please try again.'
+      );
     } finally {
       setSending(false);
     }
@@ -922,25 +974,35 @@ export const CommunityChatView: React.FC<CommunityChatViewProps> = ({
     if (!isSignedIn || deletingId) return;
     setDeletingId(msgId);
     setErrorBanner(null);
+
+    const deleteViaApi = async (): Promise<boolean> => {
+      const token = (await getCombinedAuthToken()) || (await getCombinedAuthToken(true));
+      if (!token) {
+        setErrorBanner('Please sign in again to delete messages.');
+        return false;
+      }
+      const res = await fetch(`/api/community/messages/${encodeURIComponent(msgId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        setErrorBanner('Could not delete that message.');
+        return false;
+      }
+      setMessages((prev) => prev.filter((m) => m.id !== msgId));
+      return true;
+    };
+
     try {
-      if (!isGoogleVerified) {
-        const token = await getCombinedAuthToken();
-        if (!token) {
-          setErrorBanner('Please sign in again to delete messages.');
-          return;
-        }
-        const res = await fetch(`/api/community/messages/${encodeURIComponent(msgId)}`, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!res.ok) {
-          setErrorBanner('Could not delete that message.');
-          return;
-        }
-        setMessages((prev) => prev.filter((m) => m.id !== msgId));
+      if (!isGoogleVerified || !isDefaultRoom || forceApiChat) {
+        await deleteViaApi();
         return;
       }
-      await deleteDoc(doc(db, 'community_messages', msgId));
+      try {
+        await deleteDoc(doc(db, 'community_messages', msgId));
+      } catch {
+        await deleteViaApi();
+      }
     } catch (err) {
       setErrorBanner('Could not delete that message.');
       try {

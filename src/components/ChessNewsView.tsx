@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, ArrowUpRight, RefreshCw } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Globe, RefreshCw, Trophy } from 'lucide-react';
 import {
   CHESS_NEWS_CATEGORIES,
   ChessNewsCategory,
   ChessNewsItem,
 } from '../types/news';
-import { useChessNews } from '../hooks/useChessNews';
+import { useChessNews, useChessResultsTournaments } from '../hooks/useChessNews';
 import { DURATION_FAST, DURATION_PANEL, EASE_OUT_CRISP, SPRING_CRISP } from '../lib/motionTokens';
 
 const CATEGORY_TILE_STYLE: Record<
@@ -37,18 +37,6 @@ const CATEGORY_TILE_STYLE: Record<
     ink: 'text-[#1E3A34] dark:text-[#CBD5E1]',
     label: 'Tournament Desk',
   },
-  'Ratings & Policy': {
-    glyph: '♗',
-    surface: 'bg-[#F3F4F8] dark:bg-[#22242C]',
-    ink: 'text-[#334155] dark:text-[#CBD5E1]',
-    label: 'Ratings & Policy',
-  },
-  Culture: {
-    glyph: '♘',
-    surface: 'bg-[#F7F4EF] dark:bg-[#272420]',
-    ink: 'text-[#44403C] dark:text-[#E7E5E4]',
-    label: 'Culture & Books',
-  },
 };
 
 function formatNewsDate(iso: string): string {
@@ -74,8 +62,6 @@ const CATEGORY_FALLBACK_IMAGE: Record<ChessNewsCategory, string> = {
   Prodigies: '/src/assets/images/news_chess_prodigy_1797670433101.jpg',
   Championships: '/src/assets/images/news_super_rapid_1797670431456.jpg',
   Tournaments: '/src/assets/images/news_london_masters_1797670428293.jpg',
-  'Ratings & Policy': '/src/assets/images/news_womens_circuit_1797670431739.jpg',
-  Culture: '/news/chess-books-culture-2026.webp',
 };
 
 const NewsImage: React.FC<NewsImageProps> = ({
@@ -413,7 +399,14 @@ export const ChessNewsHomeSection: React.FC<{ onOpenNewsPage: () => void }> = ({
  */
 export const ChessNewsPage: React.FC = () => {
   const { items, loading, error, lastUpdated, reload } = useChessNews();
+  const {
+    fide: fideTournaments,
+    recent: recentTournaments,
+    loading: tournamentsLoading,
+    reload: reloadTournaments,
+  } = useChessResultsTournaments();
   const [selectedCategory, setSelectedCategory] = useState<'All' | ChessNewsCategory>('All');
+  const [tournamentScope, setTournamentScope] = useState<'fide' | 'worldwide'>('fide');
 
   const filteredItems = useMemo(() => {
     const capped = items.slice(0, 12);
@@ -423,6 +416,10 @@ export const ChessNewsPage: React.FC = () => {
 
   const lead = filteredItems[0] ?? null;
   const secondary = filteredItems.slice(1, 12);
+  const displayedTournaments = useMemo(
+    () => (tournamentScope === 'fide' && fideTournaments.length > 0 ? fideTournaments : recentTournaments).slice(0, 10),
+    [tournamentScope, fideTournaments, recentTournaments]
+  );
 
   return (
     <div className="max-w-6xl mx-auto w-full px-3 sm:px-6 py-6 sm:py-9 space-y-7 min-w-0">
@@ -431,24 +428,27 @@ export const ChessNewsPage: React.FC = () => {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1.5">
             <div className="text-[12px] font-medium text-[#64748B] dark:text-[#94A3B8]">
-              Updated Daily · 2500+ Elite &amp; Prodigy Desk
+              Updated Daily · Chess.com News &amp; Chess-Results.com Tournaments
               {lastUpdated ? ` · Updated ${formatNewsDate(lastUpdated)}` : ''}
             </div>
             <h1 className="font-editorial-display text-3xl sm:text-5xl font-bold tracking-[-0.02em] leading-[1.08] text-[#0F172A] dark:text-[#F8FAFC] [text-wrap:balance]">
               Chess News
             </h1>
             <p className="text-[14.5px] sm:text-[15.5px] font-normal text-[#475569] dark:text-[#CBD5E1] max-w-2xl leading-relaxed">
-              Fresh daily coverage of 2500+ rated grandmasters, rising chess prodigies, world championships, international opens, and FIDE ratings policy.
+              Fresh daily coverage from Chess.com, 2500+ grandmasters, rising chess prodigies, world championships, and live tournament results from Chess-Results.com.
             </p>
           </div>
 
           <button
             type="button"
-            onClick={reload}
-            disabled={loading}
+            onClick={() => {
+              reload();
+              reloadTournaments();
+            }}
+            disabled={loading || tournamentsLoading}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-[#202327] border border-[#E2E8F0] dark:border-[#33363B] hover:border-[#CBD5E1] dark:hover:border-[#4B5563] text-[12.5px] font-semibold text-[#334155] dark:text-[#E2E8F0] cursor-pointer transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading || tournamentsLoading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
           </button>
         </div>
@@ -550,6 +550,100 @@ export const ChessNewsPage: React.FC = () => {
           </motion.div>
         </AnimatePresence>
       )}
+      {(selectedCategory === 'All' || selectedCategory === 'Tournaments') &&
+        (tournamentsLoading || displayedTournaments.length > 0) && (
+          <section
+            aria-labelledby="chess-results-tournaments-heading"
+            className="rounded-2xl bg-[#F8FAFC] dark:bg-[#191B1E] border border-[#E2E8F0] dark:border-[#33363B] p-4 sm:p-6 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] dark:border-[#2E3238] pb-3.5">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <Trophy className="w-4 h-4 text-[#1D5EC9] dark:text-[#93C5FD]" />
+                  <h2
+                    id="chess-results-tournaments-heading"
+                    className="font-editorial-display text-lg sm:text-xl font-bold text-[#0F172A] dark:text-[#F8FAFC]"
+                  >
+                    Live Tournaments · Chess-Results.com
+                  </h2>
+                </div>
+                <p className="text-[12.5px] font-medium text-[#64748B] dark:text-[#94A3B8]">
+                  Real-time pairings, standings, and Swiss tables directly from Chess-Results
+                </p>
+              </div>
+
+              <div className="inline-flex items-center gap-1 rounded-xl bg-white dark:bg-[#202327] border border-[#E2E8F0] dark:border-[#33363B] p-1">
+                <button
+                  type="button"
+                  onClick={() => setTournamentScope('fide')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[12px] font-semibold cursor-pointer transition-colors ${
+                    tournamentScope === 'fide'
+                      ? 'bg-[#0F172A] text-white dark:bg-[#F1F5F9] dark:text-[#0F172A]'
+                      : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
+                  }`}
+                >
+                  <Trophy className="w-3 h-3" />
+                  <span>FIDE Major</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTournamentScope('worldwide')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[12px] font-semibold cursor-pointer transition-colors ${
+                    tournamentScope === 'worldwide'
+                      ? 'bg-[#0F172A] text-white dark:bg-[#F1F5F9] dark:text-[#0F172A]'
+                      : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
+                  }`}
+                >
+                  <Globe className="w-3 h-3" />
+                  <span>Worldwide</span>
+                </button>
+              </div>
+            </div>
+
+            {tournamentsLoading && displayedTournaments.length === 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 animate-pulse">
+                {[0, 1, 2, 3].map((idx) => (
+                  <div
+                    key={idx}
+                    className="h-[68px] rounded-xl bg-white dark:bg-[#202327] border border-[#E2E8F0] dark:border-[#33363B]"
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {displayedTournaments.map((t) => (
+                  <a
+                    key={t.id}
+                    href={t.url}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="group flex items-center justify-between gap-3 rounded-xl bg-white dark:bg-[#202327] border border-[#E2E8F0] dark:border-[#33363B] hover:border-[#CBD5E1] dark:hover:border-[#4B5563] px-3.5 py-3 transition-colors min-w-0"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="text-[13.5px] font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate group-hover:underline decoration-1 underline-offset-4">
+                        {t.title}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] font-medium text-[#64748B] dark:text-[#94A3B8]">
+                        <span className="font-semibold text-[#1D5EC9] dark:text-[#93C5FD]">
+                          {t.federation}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{t.timeControlLabel}</span>
+                        {t.updatedAgo && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="tabular-nums">Updated {t.updatedAgo}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <ArrowUpRight className="w-4 h-4 shrink-0 text-[#64748B] group-hover:text-[#1D5EC9] dark:group-hover:text-[#93C5FD] transition-colors" />
+                  </a>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
     </div>
   );
 };

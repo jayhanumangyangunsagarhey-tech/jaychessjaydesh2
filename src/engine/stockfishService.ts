@@ -460,12 +460,25 @@ class StockfishEngineManager {
 
       await this.waitForReadyBarrier();
 
-      // Stockfish UCI_Elo uses CCRL ratings (~160-300 Elo stronger than human online rapid Elo)
-      // and bottoms out at 1320. Use human-calibrated MultiPV sampling below 1750 Elo.
-      const useHumanSampling = elo < 1750;
-      const targetMultiPv = useHumanSampling ? 12 : 1;
+      // Below 1800 human online Elo, Stockfish UCI_Elo bottoms out at 1320 (too strong for 600-1600).
+      // Use depth-capped MultiPV sampling calibrated to human ACPL, tactical oversight, and mate vision.
+      const useHumanSampling = elo < 1800;
+      const targetMultiPv = useHumanSampling ? 16 : 1;
       const samplingDepth =
-        elo <= 750 ? 2 : elo <= 1050 ? 3 : elo <= 1350 ? 4 : 5;
+        elo <= 650
+          ? 2
+          : elo <= 850
+            ? 3
+            : elo <= 1050
+              ? 4
+              : elo <= 1250
+                ? 5
+                : elo <= 1450
+                  ? 6
+                  : 7;
+
+      const effectiveMovetime =
+        elo >= 2400 ? Math.max(movetimeMs, 650) : Math.max(movetimeMs, 500);
 
       if (useHumanSampling) {
         if (this.currentLimitStrength) {
@@ -478,7 +491,8 @@ class StockfishEngineManager {
           this.currentMultiPv = targetMultiPv;
         }
       } else {
-        const engineElo = Math.max(1350, Math.min(3190, Math.round(elo - 160)));
+        // Stockfish 19 UCI_Elo (~CCRL/FIDE) runs ~120 Elo stronger than human online rapid ratings
+        const engineElo = Math.max(1350, Math.min(3190, Math.round(elo - 120)));
         if (this.currentMultiPv !== 1) {
           this.send('setoption name MultiPV value 1');
           this.currentMultiPv = 1;
@@ -494,20 +508,181 @@ class StockfishEngineManager {
       }
 
       return new Promise<string>((resolve) => {
-        const candidateMoves = new Map<
-          number,
-          { uci: string; cp: number; mate: number | null }
-        >();
+        type CandidateMove = { uci: string; cp: number; mate: number | null };
+        const candidatesByDepth = new Map<number, Map<number, CandidateMove>>();
+        let highestDepth = 0;
         let done = false;
+        let watchdog: ReturnType<typeof setTimeout> | null = null;
+        let forcedStopTimer: ReturnType<typeof setTimeout> | null = null;
+
+        const cleanup = () => {
+          if (watchdog) {
+            clearTimeout(watchdog);
+            watchdog = null;
+          }
+          if (forcedStopTimer) {
+            clearTimeout(forcedStopTimer);
+            forcedStopTimer = null;
+          }
+          this.listeners.delete(onLine);
+        };
+
+        const pickCalibratedMove = (bestFallback: string): string => {
+          if (!useHumanSampling || highestDepth === 0) {
+            return bestFallback;
+          }
+
+          const depthBucket = candidatesByDepth.get(highestDepth);
+          if (!depthBucket || depthBucket.size <= 1) {
+            return bestFallback;
+          }
+
+          const sorted = Array.from(depthBucket.values()).sort((a, b) => b.cp - a.cp);
+          const top = sorted[0];
+
+          const profile =
+            elo <= 650
+              ? {
+                  mate1: 0.50,
+                  mateN: 0.24,
+                  blunderRate: 0.26,
+                  blunderMin: 130,
+                  blunderMax: 480,
+                  temp: 205,
+                  maxGap: 440,
+                }
+              : elo <= 850
+                ? {
+                    mate1: 0.68,
+                    mateN: 0.38,
+                    blunderRate: 0.18,
+                    blunderMin: 120,
+                    blunderMax: 350,
+                    temp: 145,
+                    maxGap: 310,
+                  }
+                : elo <= 1050
+                  ? {
+                      mate1: 0.80,
+                      mateN: 0.52,
+                      blunderRate: 0.125,
+                      blunderMin: 105,
+                      blunderMax: 270,
+                      temp: 100,
+                      maxGap: 210,
+                    }
+                  : elo <= 1250
+                    ? {
+                        mate1: 0.90,
+                        mateN: 0.66,
+                        blunderRate: 0.08,
+                        blunderMin: 95,
+                        blunderMax: 215,
+                        temp: 68,
+                        maxGap: 145,
+                      }
+                    : elo <= 1450
+                      ? {
+                          mate1: 0.95,
+                          mateN: 0.76,
+                          blunderRate: 0.048,
+                          blunderMin: 80,
+                          blunderMax: 170,
+                          temp: 46,
+                          maxGap: 96,
+                        }
+                      : {
+                          mate1: 0.985,
+                          mateN: 0.86,
+                          blunderRate: 0.022,
+                          blunderMin: 65,
+                          blunderMax: 125,
+                          temp: 30,
+                          maxGap: 62,
+                        };
+
+          // Immediate & multi-move forced mate detection scales realistically with Elo
+          if (top.mate !== null && top.mate > 0) {
+            const mateChance = top.mate === 1 ? profile.mate1 : profile.mateN;
+            if (Math.random() < mateChance) {
+              return top.uci;
+            }
+          }
+
+          // Realistic occasional human blunder / tactical slip
+          if (Math.random() < profile.blunderRate) {
+            const slipPool = sorted.filter((c, i) => {
+              const gap = top.cp - c.cp;
+              const avoidsSelfMate1 = elo < 900 || c.mate !== -1;
+              return i > 0 && avoidsSelfMate1 && gap >= profile.blunderMin && gap <= profile.blunderMax;
+            });
+            const fallbackSlipPool =
+              slipPool.length > 0
+                ? slipPool
+                : sorted.filter((c, i) => {
+                    const gap = top.cp - c.cp;
+                    const avoidsSelfMate1 = elo < 900 || c.mate !== -1;
+                    return (
+                      i > 0 &&
+                      avoidsSelfMate1 &&
+                      gap >= Math.round(profile.blunderMin * 0.45) &&
+                      gap <= Math.round(profile.blunderMax * 1.4)
+                    );
+                  });
+
+            if (fallbackSlipPool.length > 0) {
+              const picked =
+                fallbackSlipPool[Math.floor(Math.random() * fallbackSlipPool.length)];
+              return picked.uci || bestFallback;
+            }
+          }
+
+          // Softmax / Boltzmann sampling over realistic moves for this Elo
+          const pool = sorted.filter((c) => {
+            const avoidsSelfMate1 = elo < 900 || top.mate === -1 || c.mate !== -1;
+            return avoidsSelfMate1 && top.cp - c.cp <= profile.maxGap;
+          });
+          const activePool = pool.length > 0 ? pool : sorted.slice(0, 2);
+          const topBias = elo >= 1300 ? 1.25 : elo >= 950 ? 1.1 : 1.0;
+
+          const weights = activePool.map((c, idx) => {
+            const gap = Math.max(0, top.cp - c.cp);
+            const expWeight = Math.exp(-gap / profile.temp);
+            return expWeight * (idx === 0 ? topBias : 1.0);
+          });
+
+          const totalWeight = weights.reduce((a, b) => a + b, 0);
+          let roll = Math.random() * totalWeight;
+          for (let i = 0; i < activePool.length; i++) {
+            roll -= weights[i];
+            if (roll <= 0) {
+              return activePool[i].uci || bestFallback;
+            }
+          }
+          return activePool[0]?.uci || bestFallback;
+        };
+
+        const finish = (bestToken?: string) => {
+          if (done) return;
+          done = true;
+          this.isSearching = false;
+          cleanup();
+          const best = bestToken && bestToken !== '(none)' ? bestToken : '';
+          resolve(pickCalibratedMove(best));
+        };
 
         const onLine = (line: string) => {
           if (done) return;
           if (useHumanSampling && line.startsWith('info ')) {
+            if (/\b(lowerbound|upperbound)\b/.test(line)) return;
+            const depthMatch = line.match(/\bdepth (\d+)\b/);
             const mpvMatch = line.match(/\bmultipv (\d+)\b/);
             const mateMatch = line.match(/\bscore mate (-?\d+)\b/);
             const cpMatch = line.match(/\bscore cp (-?\d+)\b/);
             const pvMatch = line.match(/\bpv (\S+)/);
-            if (mpvMatch && pvMatch && (cpMatch || mateMatch)) {
+            if (depthMatch && mpvMatch && pvMatch && (cpMatch || mateMatch)) {
+              const d = Number(depthMatch[1]);
+              const mpv = Number(mpvMatch[1]);
               const mateVal = mateMatch ? Number(mateMatch[1]) : null;
               const cpVal =
                 mateVal !== null
@@ -515,89 +690,31 @@ class StockfishEngineManager {
                     ? 10000 - Math.abs(mateVal) * 10
                     : -10000 + Math.abs(mateVal) * 10
                   : Number(cpMatch?.[1] ?? 0);
-              candidateMoves.set(Number(mpvMatch[1]), {
+
+              if (d > highestDepth) highestDepth = d;
+              let bucket = candidatesByDepth.get(d);
+              if (!bucket) {
+                bucket = new Map<number, CandidateMove>();
+                candidatesByDepth.set(d, bucket);
+              }
+              bucket.set(mpv, {
                 uci: pvMatch[1],
                 cp: cpVal,
                 mate: mateVal,
               });
             }
           } else if (line.startsWith('bestmove ')) {
-            done = true;
-            this.isSearching = false;
-            this.listeners.delete(onLine);
-            const best = line.split(/\s+/)[1] || '';
-
-            if (useHumanSampling && candidateMoves.size > 1) {
-              const sorted = Array.from(candidateMoves.entries())
-                .sort((a, b) => a[0] - b[0])
-                .map((x) => x[1]);
-
-              const top = sorted[0];
-
-              // Immediate mate-in-1 detection scales realistically with Elo
-              if (top.mate === 1) {
-                const mateFindChance =
-                  elo <= 700 ? 0.52 : elo <= 1050 ? 0.78 : elo <= 1350 ? 0.91 : 0.97;
-                if (Math.random() < mateFindChance) {
-                  resolve(top.uci);
-                  return;
-                }
-              }
-
-              // Calibrated human error profile by rating band
-              const profile =
-                elo <= 700
-                  ? { blunderRate: 0.24, blunderMin: 140, blunderMax: 480, temp: 185, maxGap: 360 }
-                  : elo <= 900
-                    ? { blunderRate: 0.17, blunderMin: 130, blunderMax: 350, temp: 135, maxGap: 260 }
-                    : elo <= 1100
-                      ? { blunderRate: 0.12, blunderMin: 120, blunderMax: 290, temp: 98, maxGap: 195 }
-                      : elo <= 1300
-                        ? { blunderRate: 0.075, blunderMin: 115, blunderMax: 240, temp: 72, maxGap: 135 }
-                        : elo <= 1500
-                          ? { blunderRate: 0.045, blunderMin: 100, blunderMax: 195, temp: 52, maxGap: 100 }
-                          : { blunderRate: 0.025, blunderMin: 85, blunderMax: 165, temp: 36, maxGap: 72 };
-
-              // Realistic occasional human blunder / tactical slip
-              if (Math.random() < profile.blunderRate) {
-                const slipPool = sorted.filter((c, i) => {
-                  const gap = top.cp - c.cp;
-                  return i > 0 && gap >= profile.blunderMin && gap <= profile.blunderMax;
-                });
-                if (slipPool.length > 0) {
-                  const picked = slipPool[Math.floor(Math.random() * slipPool.length)];
-                  resolve(picked.uci);
-                  return;
-                }
-              }
-
-              // Softmax / Boltzmann sampling over realistic candidate moves
-              const pool = sorted.filter((c) => top.cp - c.cp <= profile.maxGap);
-              const activePool = pool.length > 0 ? pool : sorted.slice(0, 3);
-              const weights = activePool.map((c, idx) => {
-                const gap = Math.max(0, top.cp - c.cp);
-                const expWeight = Math.exp(-gap / profile.temp);
-                // Mild human intuition preference for cleaner developing/natural moves near the top
-                const rankFactor = idx === 0 ? 1.15 : 1.0;
-                return expWeight * rankFactor;
-              });
-
-              const totalWeight = weights.reduce((a, b) => a + b, 0);
-              let roll = Math.random() * totalWeight;
-              for (let i = 0; i < activePool.length; i++) {
-                roll -= weights[i];
-                if (roll <= 0) {
-                  resolve(activePool[i].uci || best);
-                  return;
-                }
-              }
-              resolve(activePool[0]?.uci || best);
-              return;
-            }
-
-            resolve(best);
+            const token = line.split(/\s+/)[1];
+            finish(token);
           }
         };
+
+        watchdog = setTimeout(() => {
+          if (!done) {
+            this.send('stop');
+            forcedStopTimer = setTimeout(() => finish(), 450);
+          }
+        }, Math.max(2500, effectiveMovetime + 2500));
 
         this.listeners.add(onLine);
         this.isSearching = true;
@@ -605,7 +722,7 @@ class StockfishEngineManager {
         if (useHumanSampling) {
           this.send(`go depth ${samplingDepth}`);
         } else {
-          this.send(`go movetime ${movetimeMs}`);
+          this.send(`go movetime ${effectiveMovetime}`);
         }
       });
     });

@@ -152,7 +152,7 @@ interface BroadcastNewsData {
   summary: string;
   active: boolean;
   publishedAt: string;
-  category: 'Championships' | 'Tournaments' | 'Ratings & Policy' | 'Culture';
+  category: 'Championships' | 'Tournaments';
   sourceName: string;
   sourceUrl?: string;
 }
@@ -217,7 +217,24 @@ function getDb(): Firestore | null {
   }
   const account = JSON.parse(raw);
   const fbApp = getApps()[0] || initializeApp({ credential: cert(account) });
-  const databaseId = process.env.FIREBASE_DATABASE_ID?.trim() || '(default)';
+  let databaseId = process.env.FIREBASE_DATABASE_ID?.trim() || '';
+  if (!databaseId) {
+    try {
+      const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+      if (fs.existsSync(cfgPath)) {
+        const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as {
+          projectId?: string;
+          firestoreDatabaseId?: string;
+        };
+        if (cfg.projectId === account.project_id && cfg.firestoreDatabaseId) {
+          databaseId = cfg.firestoreDatabaseId;
+        }
+      }
+    } catch {
+      // ignore config lookup errors
+    }
+  }
+  databaseId = databaseId || '(default)';
   console.log(`[DB] project=${account.project_id} database=${databaseId}`);
   firestore = getFirestore(fbApp, databaseId);
   firestore.settings({ ignoreUndefinedProperties: true });
@@ -1702,8 +1719,6 @@ app.use(express.json({ limit: '512kb' }));
   const VALID_NEWS_CATS = new Set<string>([
     'Championships',
     'Tournaments',
-    'Ratings & Policy',
-    'Culture',
   ]);
 
   function sanitizeStoreUrl(raw: unknown): string {
@@ -1805,7 +1820,7 @@ app.use(express.json({ limit: '512kb' }));
     return res.json(normalizeSiteSettings(analytics.siteSettings));
   }));
 
-  // Daily auto-updating chess news endpoint (cached per UTC day, prioritizes 2500+ GMs & chess prodigies)
+  // Daily auto-updating chess news endpoint (Chess.com news, 2500+ GMs, prodigies, & Chess-Results tournaments)
   interface DailyNewsCacheDoc {
     id: string;
     dateKey: string;
@@ -1814,7 +1829,7 @@ app.use(express.json({ limit: '512kb' }));
     items: Array<{
       id: string;
       title: string;
-      category: '2500+ Elite' | 'Prodigies' | 'Championships' | 'Tournaments' | 'Ratings & Policy' | 'Culture';
+      category: '2500+ Elite' | 'Prodigies' | 'Championships' | 'Tournaments';
       summary: string;
       imageUrl: string | null;
       imageAlt: string;
@@ -1824,6 +1839,25 @@ app.use(express.json({ limit: '512kb' }));
     }>;
   }
 
+  interface ChessResultsTournamentRecord {
+    id: string;
+    tnrId: string;
+    title: string;
+    url: string;
+    federation: string;
+    timeControl: string;
+    timeControlLabel: string;
+    updatedAgo: string;
+    isFide: boolean;
+  }
+
+  const VALID_DAILY_NEWS_CATS = new Set<string>([
+    '2500+ Elite',
+    'Prodigies',
+    'Championships',
+    'Tournaments',
+  ]);
+
   function decodeXmlEntities(raw: string): string {
     return raw
       .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
@@ -1832,7 +1866,25 @@ app.use(express.json({ limit: '512kb' }));
       .replace(/&gt;/g, '>')
       .replace(/&quot;/g, '"')
       .replace(/&#39;|&apos;/g, "'")
-      .replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n)))
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&uuml;/g, 'ü')
+      .replace(/&Uuml;/g, 'Ü')
+      .replace(/&ouml;/g, 'ö')
+      .replace(/&Ouml;/g, 'Ö')
+      .replace(/&auml;/g, 'ä')
+      .replace(/&Auml;/g, 'Ä')
+      .replace(/&ccedil;/g, 'ç')
+      .replace(/&Ccedil;/g, 'Ç')
+      .replace(/&ntilde;/g, 'ñ')
+      .replace(/&Ntilde;/g, 'Ñ')
+      .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => {
+        const cp = parseInt(hex, 16);
+        return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
+      })
+      .replace(/&#(\d+);/g, (_m, n) => {
+        const cp = Number(n);
+        return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
+      })
       .replace(/<[^>]+>/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
@@ -1841,7 +1893,7 @@ app.use(express.json({ limit: '512kb' }));
   function classifyChessNewsCategory(
     title: string,
     summary: string,
-    hint: '2500+ Elite' | 'Prodigies' | 'Championships'
+    hint: '2500+ Elite' | 'Prodigies' | 'Championships' | 'Tournaments'
   ): DailyNewsCacheDoc['items'][number]['category'] {
     const hay = `${title} ${summary}`.toLowerCase();
     if (
@@ -1852,7 +1904,7 @@ app.use(express.json({ limit: '512kb' }));
       return 'Prodigies';
     }
     if (
-      /\b(2500|2600|2700|2800|super gm|super-gm|carlsen|gukesh|sindarov|abdusattorov|caruana|nakamura|firouzja|praggnanandhaa|arjun|erigaisi|wei yi|keymer|nepomniachtchi|ding liren|so |anand|duda|nihal sarin|mvl|grandmaster)\b/.test(
+      /\b(2500|2600|2700|2800|super gm|super-gm|carlsen|gukesh|sindarov|abdusattorov|caruana|nakamura|firouzja|praggnanandhaa|arjun|erigaisi|wei yi|keymer|nepomniachtchi|ding liren|so |anand|duda|nihal sarin|mvl|grandmaster|freestyle chess|norway chess|tata steel)\b/.test(
         hay
       )
     ) {
@@ -1861,13 +1913,10 @@ app.use(express.json({ limit: '512kb' }));
     if (/\b(world championship|world rapid|world blitz|candidates|title match|olympiad)\b/.test(hay)) {
       return 'Championships';
     }
-    if (/\b(fide|rating|policy|rules|circuit|deadline|ban|fair play|eligibility)\b/.test(hay)) {
-      return 'Ratings & Policy';
+    if (/\b(tournament|open|swiss|pairing|standings|round|cup|festival|grand prix|masters)\b/.test(hay)) {
+      return 'Tournaments';
     }
-    if (/\b(book|film|culture|history|documentary|study|reading|school|education)\b/.test(hay)) {
-      return 'Culture';
-    }
-    return hint === 'Prodigies' ? 'Prodigies' : hint === '2500+ Elite' ? '2500+ Elite' : 'Tournaments';
+    return hint;
   }
 
   const NEWS_CATEGORY_IMAGES: Record<DailyNewsCacheDoc['items'][number]['category'], string[]> = {
@@ -1890,14 +1939,6 @@ app.use(express.json({ limit: '512kb' }));
       '/src/assets/images/news_riyadh_games_1797670431441.jpg',
       '/news/sunway-sitges-2026.webp',
     ],
-    'Ratings & Policy': [
-      '/src/assets/images/news_womens_circuit_1797670431739.jpg',
-      '/news/rapid-blitz-istanbul-2026.webp',
-    ],
-    Culture: [
-      '/news/chess-books-culture-2026.webp',
-      '/src/assets/images/news_london_masters_1797670428293.jpg',
-    ],
   };
 
   function extractRssImageUrl(block: string): string | null {
@@ -1915,11 +1956,18 @@ app.use(express.json({ limit: '512kb' }));
   function parseRssNewsItems(
     xml: string,
     fallbackSource: string,
-    hint: '2500+ Elite' | 'Prodigies' | 'Championships'
+    hint: '2500+ Elite' | 'Prodigies' | 'Championships' | 'Tournaments',
+    options?: { forceSourceName?: string; maxAgeDays?: number }
   ): DailyNewsCacheDoc['items'] {
     const out: DailyNewsCacheDoc['items'] = [];
     const itemBlocks = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
-    for (const block of itemBlocks.slice(0, 12)) {
+    const nowMs = Date.now();
+    const maxAgeMs =
+      options?.maxAgeDays && options.maxAgeDays > 0
+        ? options.maxAgeDays * 86_400_000
+        : Infinity;
+
+    for (const block of itemBlocks.slice(0, 16)) {
       const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/i);
       const linkMatch = block.match(/<link>([\s\S]*?)<\/link>/i);
       const descMatch = block.match(/<description>([\s\S]*?)<\/description>/i);
@@ -1931,17 +1979,38 @@ app.use(express.json({ limit: '512kb' }));
       if (!rawTitle || !/^https?:\/\//i.test(rawLink)) continue;
 
       let cleanTitle = rawTitle;
-      let sourceName = srcMatch ? decodeXmlEntities(srcMatch[1]) : fallbackSource;
+      let sourceName =
+        options?.forceSourceName || (srcMatch ? decodeXmlEntities(srcMatch[1]) : fallbackSource);
       const dashSplit = rawTitle.lastIndexOf(' - ');
-      if (dashSplit > 20 && !srcMatch) {
-        cleanTitle = rawTitle.slice(0, dashSplit).trim();
-        sourceName = rawTitle.slice(dashSplit + 3).trim() || fallbackSource;
+      if (dashSplit > 15) {
+        const trailing = rawTitle.slice(dashSplit + 3).trim();
+        if (!srcMatch || trailing.toLowerCase() === sourceName.toLowerCase()) {
+          cleanTitle = rawTitle.slice(0, dashSplit).trim();
+          if (!options?.forceSourceName && !srcMatch && trailing) {
+            sourceName = trailing;
+          }
+        }
       }
 
-      const rawSummary = descMatch ? decodeXmlEntities(descMatch[1]) : '';
-      const summary =
-        rawSummary.length > 260 ? `${rawSummary.slice(0, 257).trim()}…` : rawSummary || cleanTitle;
       const parsedDate = dateMatch ? Date.parse(decodeXmlEntities(dateMatch[1])) : NaN;
+      if (
+        !Number.isNaN(parsedDate) &&
+        maxAgeMs < Infinity &&
+        nowMs - parsedDate > maxAgeMs
+      ) {
+        continue;
+      }
+
+      let rawSummary = descMatch ? decodeXmlEntities(descMatch[1]) : '';
+      if (
+        !rawSummary ||
+        rawSummary.toLowerCase().startsWith(cleanTitle.toLowerCase().slice(0, 32))
+      ) {
+        rawSummary = `${sourceName} coverage: ${cleanTitle}.`;
+      }
+      const summary =
+        rawSummary.length > 260 ? `${rawSummary.slice(0, 257).trim()}…` : rawSummary;
+
       const publishedAt = Number.isNaN(parsedDate)
         ? new Date().toISOString()
         : new Date(parsedDate).toISOString();
@@ -1974,10 +2043,11 @@ app.use(express.json({ limit: '512kb' }));
   async function fetchRssFeedWithTimeout(
     url: string,
     fallbackSource: string,
-    hint: '2500+ Elite' | 'Prodigies' | 'Championships'
+    hint: '2500+ Elite' | 'Prodigies' | 'Championships' | 'Tournaments',
+    options?: { forceSourceName?: string; maxAgeDays?: number }
   ): Promise<DailyNewsCacheDoc['items']> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
+    const timer = setTimeout(() => controller.abort(), 5500);
     try {
       const resp = await fetch(url, {
         signal: controller.signal,
@@ -1985,7 +2055,7 @@ app.use(express.json({ limit: '512kb' }));
       });
       if (!resp.ok) return [];
       const xml = await resp.text();
-      return parseRssNewsItems(xml, fallbackSource, hint);
+      return parseRssNewsItems(xml, fallbackSource, hint, options);
     } catch {
       return [];
     } finally {
@@ -1993,64 +2063,226 @@ app.use(express.json({ limit: '512kb' }));
     }
   }
 
+  function mapChessResultsTcLabel(code: string): string {
+    const c = code.trim().toUpperCase();
+    if (c === 'ST') return 'Classical';
+    if (c === 'RP') return 'Rapid';
+    if (c === 'BZ') return 'Blitz';
+    return 'Tournament';
+  }
+
+  function parseChessResultsHtml(html: string, isFide: boolean): ChessResultsTournamentRecord[] {
+    const rows = html.replace(/[\r\n]+/g, ' ').match(/<tr[^>]*class="CRg[12][^"]*"[^>]*>.*?<\/tr>/gi) || [];
+    const results: ChessResultsTournamentRecord[] = [];
+    const seen = new Set<string>();
+
+    for (const row of rows) {
+      const linkMatch = row.match(/<a[^>]+href=["'](https?:\/\/chess-results\.com\/tnr(\d+)\.aspx\?lan=\d+)["'][^>]*>([\s\S]*?)<\/a>/i);
+      if (!linkMatch) continue;
+      const url = linkMatch[1];
+      const tnrId = linkMatch[2];
+      const title = decodeXmlEntities(linkMatch[3]);
+      if (!title || seen.has(tnrId)) continue;
+      seen.add(tnrId);
+
+      const fedMatch = row.match(/<td[^>]*class=["']CR["'][^>]*>\s*([A-Z]{2,4})\s*<\/td>/i);
+      const federation = fedMatch ? fedMatch[1].toUpperCase() : isFide ? 'FIDE' : 'INT';
+
+      const tcMatch = row.match(/<small>([A-Za-z]*)<\/small>\s*([^<]*?)<\/td>/i);
+      const tcCode = tcMatch ? tcMatch[1].trim() : '';
+      const updatedAgo = tcMatch ? decodeXmlEntities(tcMatch[2]) : '';
+
+      results.push({
+        id: `cr-${tnrId}`,
+        tnrId,
+        title,
+        url,
+        federation,
+        timeControl: tcCode || (isFide ? 'Rp' : 'St'),
+        timeControlLabel: mapChessResultsTcLabel(tcCode),
+        updatedAgo,
+        isFide,
+      });
+      if (results.length >= 20) break;
+    }
+
+    return results;
+  }
+
+  let chessResultsCache: {
+    updatedAt: string;
+    fetchedAt: number;
+    fide: ChessResultsTournamentRecord[];
+    recent: ChessResultsTournamentRecord[];
+  } | null = null;
+
+  async function fetchChessResultsTournaments(force = false): Promise<{
+    updatedAt: string;
+    fide: ChessResultsTournamentRecord[];
+    recent: ChessResultsTournamentRecord[];
+  }> {
+    if (!force && chessResultsCache && Date.now() - chessResultsCache.fetchedAt < 15 * 60 * 1000) {
+      return {
+        updatedAt: chessResultsCache.updatedAt,
+        fide: chessResultsCache.fide,
+        recent: chessResultsCache.recent,
+      };
+    }
+
+    const fetchPage = async (url: string, isFide: boolean): Promise<ChessResultsTournamentRecord[]> => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6500);
+      try {
+        const resp = await fetch(url, {
+          signal: controller.signal,
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (compatible; LoveChessBot/1.0; +https://www.lovechess.in.net)',
+            Accept: 'text/html,application/xhtml+xml',
+          },
+        });
+        if (!resp.ok) return [];
+        const html = await resp.text();
+        return parseChessResultsHtml(html, isFide);
+      } catch {
+        return [];
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    const [fide, recent] = await Promise.all([
+      fetchPage('https://chess-results.com/fed.aspx?lan=1&fed=FID', true),
+      fetchPage('https://chess-results.com/fed.aspx?lan=1', false),
+    ]);
+
+    const updatedAt = new Date().toISOString();
+    if (fide.length > 0 || recent.length > 0) {
+      chessResultsCache = {
+        updatedAt,
+        fetchedAt: Date.now(),
+        fide,
+        recent,
+      };
+    }
+
+    return {
+      updatedAt: chessResultsCache?.updatedAt || updatedAt,
+      fide: fide.length > 0 ? fide : (chessResultsCache?.fide || []),
+      recent: recent.length > 0 ? recent : (chessResultsCache?.recent || []),
+    };
+  }
+
+  app.get('/api/tournaments/chess-results', handle(async (req, res) => {
+    const force = req.query.refresh === '1';
+    const data = await fetchChessResultsTournaments(force);
+    return res.json({
+      updatedAt: data.updatedAt,
+      source: 'chess-results.com',
+      fide: data.fide,
+      recent: data.recent,
+    });
+  }));
+
   app.get('/api/news/daily', handle(async (req, res) => {
     const now = new Date();
     const todayKey = now.toISOString().slice(0, 10);
     const forceRefresh = req.query.refresh === '1';
 
     const cachedRows = await loadList<DailyNewsCacheDoc>('daily_chess_news');
-    const cached = cachedRows[0];
+    const cached = cachedRows.find((r) => r.id === 'latest-v2') ?? null;
     const cacheAgeMs = cached?.updatedAt ? now.getTime() - Date.parse(cached.updatedAt) : Infinity;
+    const cacheHasOnlyValidCats = Boolean(
+      cached &&
+      Array.isArray(cached.items) &&
+      cached.items.length > 0 &&
+      cached.items.every((it) => Boolean(it.imageUrl) && VALID_DAILY_NEWS_CATS.has(it.category))
+    );
 
     if (
       cached &&
       cached.dateKey === todayKey &&
-      Array.isArray(cached.items) &&
-      cached.items.length > 0 &&
-      cached.items.every((it) => Boolean(it.imageUrl)) &&
+      cacheHasOnlyValidCats &&
       (!forceRefresh || cacheAgeMs < 5 * 60 * 1000)
     ) {
       return res.json(cached);
     }
 
-    // Load curated fallback JSON from disk so we always have images & guaranteed 2500+/Prodigy stories
+    // Load curated fallback JSON from disk (only allowed categories)
     let curatedItems: DailyNewsCacheDoc['items'] = [];
     try {
       const rawJson = fs.readFileSync(path.join(process.cwd(), 'public', 'data', 'chess-news.json'), 'utf8');
       const parsed = JSON.parse(rawJson);
-      if (Array.isArray(parsed)) curatedItems = parsed;
+      if (Array.isArray(parsed)) {
+        curatedItems = parsed.filter((it) => it && VALID_DAILY_NEWS_CATS.has(it.category));
+      }
     } catch {
       curatedItems = [];
     }
 
-    // Fetch live daily chess feeds targeting 2500+ rated players, chess prodigies, and major events
-    const [eliteFeed, prodigyFeed, cbFeed] = await Promise.all([
+    // Fetch live Chess.com news, 2500+ elite GM feed, prodigies feed, ChessBase, and Chess-Results.com tournaments
+    const [chessComFeed, eliteFeed, prodigyFeed, cbFeed, crData] = await Promise.all([
+      fetchRssFeedWithTimeout(
+        'https://news.google.com/rss/search?q=site%3Achess.com%2Fnews+chess+when%3A30d&hl=en-US&gl=US&ceid=US:en',
+        'Chess.com',
+        '2500+ Elite',
+        { forceSourceName: 'Chess.com', maxAgeDays: 120 }
+      ),
       fetchRssFeedWithTimeout(
         'https://news.google.com/rss/search?q=chess+grandmaster+(2700+OR+2600+OR+2500+OR+Carlsen+OR+Gukesh+OR+Sindarov+OR+Abdusattorov+OR+Caruana+OR+Arjun)&hl=en-US&gl=US&ceid=US:en',
         'Google Chess News',
-        '2500+ Elite'
+        '2500+ Elite',
+        { maxAgeDays: 120 }
       ),
       fetchRssFeedWithTimeout(
         'https://news.google.com/rss/search?q=%22chess+prodigy%22+OR+%22youngest+grandmaster%22+OR+%22GM+norm%22+OR+%22IM+norm%22+chess&hl=en-US&gl=US&ceid=US:en',
         'Prodigy Watch',
-        'Prodigies'
+        'Prodigies',
+        { maxAgeDays: 120 }
       ),
       fetchRssFeedWithTimeout('https://en.chessbase.com/feed', 'ChessBase', 'Championships'),
+      fetchChessResultsTournaments(forceRefresh),
     ]);
+
+    const chessResultsNewsItems: DailyNewsCacheDoc['items'] = crData.fide.slice(0, 4).map((t, idx) => {
+      const cat: DailyNewsCacheDoc['items'][number]['category'] =
+        /\b(world|championship|olympiad|grand prix|candidates)\b/i.test(t.title)
+          ? 'Championships'
+          : 'Tournaments';
+      const pool = NEWS_CATEGORY_IMAGES[cat];
+      return {
+        id: `news-${t.id}`,
+        title: t.title,
+        category: cat,
+        summary: `Live ${t.timeControlLabel} pairings, standings, and round-by-round results from ${t.federation} on Chess-Results.com${t.updatedAgo ? ` (updated ${t.updatedAgo} ago)` : ''}.`,
+        imageUrl: pool[idx % pool.length],
+        imageAlt: `${t.title} tournament results`,
+        sourceName: 'Chess-Results.com',
+        sourceUrl: t.url,
+        publishedAt: new Date(now.getTime() - idx * 15 * 60 * 1000).toISOString(),
+      };
+    });
 
     const seenTitles = new Set<string>();
     const dedupe = (list: DailyNewsCacheDoc['items']) =>
       list.filter((it) => {
         const key = it.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 42);
-        if (!key || seenTitles.has(key)) return false;
+        if (!key || seenTitles.has(key) || !VALID_DAILY_NEWS_CATS.has(it.category)) return false;
         seenTitles.add(key);
         return true;
       });
 
-    const liveElite = dedupe(eliteFeed.filter((x) => x.category === '2500+ Elite' || eliteFeed.includes(x))).slice(0, 4);
-    const liveProdigy = dedupe(prodigyFeed).slice(0, 4);
-    const liveGeneral = dedupe(cbFeed).slice(0, 4);
-    const liveCombined = [...liveElite, ...liveProdigy, ...liveGeneral];
+    const liveChessCom = dedupe(chessComFeed).slice(0, 4);
+    const liveElite = dedupe(eliteFeed).slice(0, 3);
+    const liveProdigy = dedupe(prodigyFeed).slice(0, 3);
+    const liveGeneral = dedupe(cbFeed).slice(0, 2);
+    const liveTournaments = dedupe(chessResultsNewsItems).slice(0, 3);
+    const liveCombined = [
+      ...liveChessCom,
+      ...liveTournaments,
+      ...liveElite,
+      ...liveProdigy,
+      ...liveGeneral,
+    ];
 
     let finalItems: DailyNewsCacheDoc['items'];
     let source: DailyNewsCacheDoc['source'];
@@ -2058,7 +2290,6 @@ app.use(express.json({ limit: '512kb' }));
     if (liveCombined.length >= 4) {
       source = 'live-daily';
       finalItems = [...liveCombined];
-      // Preserve curated stories with local images/fallback only if under 12
       for (const ci of curatedItems) {
         if (finalItems.length >= 12) break;
         const key = ci.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 42);
@@ -2085,7 +2316,7 @@ app.use(express.json({ limit: '512kb' }));
     }
 
     const doc: DailyNewsCacheDoc = {
-      id: 'latest',
+      id: 'latest-v2',
       dateKey: todayKey,
       updatedAt: now.toISOString(),
       source,
@@ -4217,8 +4448,7 @@ app.get('/api/community/messages', handle(async (req, res) => {
       list.sort((a, b) => a.createdAtMs - b.createdAtMs);
       return res.json({ messages: list.slice(-60) });
     } catch (err) {
-      console.error('[CommunityChat] Firestore list failed:', err);
-      return res.status(500).json({ error: 'Unable to load room messages right now.' });
+      console.error('[CommunityChat] Firestore list failed, trying local store:', err);
     }
   }
 
@@ -4280,31 +4510,35 @@ app.post('/api/community/messages', handle(async (req, res) => {
   const nowMs = Date.now();
   const db = getDb();
   if (db) {
-    const docPayload: Record<string, unknown> = {
-      uid: actor.uid,
-      authorName: preferredName,
-      text: safeText,
-      room,
-      createdAt: FieldValue.serverTimestamp(),
-      createdAtMs: nowMs,
-    };
-    if (preferredAvatar) docPayload.authorAvatar = preferredAvatar;
-    if (imageDataUrl) docPayload.imageDataUrl = imageDataUrl;
-
-    const ref = await db.collection('community_messages').add(docPayload);
-    return res.json({
-      ok: true,
-      message: {
-        id: ref.id,
+    try {
+      const docPayload: Record<string, unknown> = {
         uid: actor.uid,
         authorName: preferredName,
-        authorAvatar: preferredAvatar,
         text: safeText,
-        imageDataUrl: imageDataUrl || undefined,
         room,
+        createdAt: FieldValue.serverTimestamp(),
         createdAtMs: nowMs,
-      },
-    });
+      };
+      if (preferredAvatar) docPayload.authorAvatar = preferredAvatar;
+      if (imageDataUrl) docPayload.imageDataUrl = imageDataUrl;
+
+      const ref = await db.collection('community_messages').add(docPayload);
+      return res.json({
+        ok: true,
+        message: {
+          id: ref.id,
+          uid: actor.uid,
+          authorName: preferredName,
+          authorAvatar: preferredAvatar,
+          text: safeText,
+          imageDataUrl: imageDataUrl || undefined,
+          room,
+          createdAtMs: nowMs,
+        },
+      });
+    } catch (err) {
+      console.error('[CommunityChat] Firestore write failed, falling back to store:', err);
+    }
   }
 
   const id = `msg-${nowMs}-${crypto.randomBytes(4).toString('hex')}`;

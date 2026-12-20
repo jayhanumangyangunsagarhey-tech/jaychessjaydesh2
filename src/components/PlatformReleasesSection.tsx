@@ -289,7 +289,7 @@ export const PlatformReleasesSection: React.FC = memo(() => {
                     </motion.button>
                     {!hasLink && (
                       <div className="mt-1.5 text-center text-[11px] font-medium text-[#64748B]">
-                        Link will be assigned soon
+                        Coming soon!
                       </div>
                     )}
                   </div>

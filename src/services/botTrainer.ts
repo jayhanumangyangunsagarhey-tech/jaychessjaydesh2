@@ -1272,26 +1272,77 @@ export async function getTrainedBotMove(
     }
   }
 
-  const rating = bot.avgRating || 1400;
-  const searchDepth = rating < 1050 ? 3 : rating < 1350 ? 4 : rating < 1650 ? 6 : 10;
-  const searchMultiPv = rating < 1650 || bot.styleCategory === 'personal' ? 9 : 6;
+  const rating = bot.avgRating || bot.elo || 1400;
+  const movetimeMs =
+    rating >= 2600
+      ? 550
+      : rating >= 2100
+        ? 480
+        : rating >= 1750
+          ? 420
+          : undefined;
+  const searchDepth =
+    rating < 850
+      ? 2
+      : rating < 1100
+        ? 3
+        : rating < 1350
+          ? 4
+          : rating < 1550
+            ? 5
+            : rating < 1750
+              ? 6
+              : 10;
+  const searchMultiPv = rating >= 2500 ? 4 : rating >= 1800 ? 6 : 10;
 
   const evalResult = await stockfishEngine.analyzePosition(fen, {
-    depth: searchDepth,
+    ...(movetimeMs ? { movetimeMs } : { depth: searchDepth }),
     multiPv: searchMultiPv,
   });
 
-  const lines = evalResult.lines;
-  if (lines.length === 0) {
+  const turn = chess.turn();
+  // Ensure lines are strictly sorted by mover-perspective score descending
+  const rawLines = evalResult.lines
+    .slice()
+    .sort((a, b) => {
+      const aCp = turn === 'w' ? a.cp : -a.cp;
+      const bCp = turn === 'w' ? b.cp : -b.cp;
+      return bCp - aCp;
+    });
+
+  if (rawLines.length === 0) {
     const fallback = await stockfishEngine.getBotMove(fen, {
       elo: rating,
-      movetimeMs: 420,
+      movetimeMs: 450,
     });
     return { uci: fallback, fromBook: false, reason: 'Engine move' };
   }
 
-  const turn = chess.turn();
-  const topCp = turn === 'w' ? lines[0].cp : -lines[0].cp;
+  const topLine = rawLines[0];
+  const topCp = turn === 'w' ? topLine.cp : -topLine.cp;
+  const topMateForMover = topLine.mate !== null ? (turn === 'w' ? topLine.mate : -topLine.mate) : null;
+
+  // Forced immediate mate-in-1/2 handling scaled by Elo
+  if (topMateForMover !== null && topMateForMover > 0) {
+    const mateFindChance =
+      rating >= 2100
+        ? 0.995
+        : rating >= 1650
+          ? 0.97
+          : rating >= 1300
+            ? 0.90
+            : rating >= 1000
+              ? 0.78
+              : 0.56;
+    if (topMateForMover === 1 ? Math.random() < mateFindChance : rating >= 1500 || Math.random() < mateFindChance * 0.85) {
+      return {
+        uci: topLine.bestMoveUci || evalResult.bestMoveUci,
+        fromBook: false,
+        reason: 'Tactical finish',
+      };
+    }
+  }
+
   const bias: BotStyleBias = bot.styleBias ?? {
     aggression: Math.round(bot.captureRate * 160 + bot.checkRate * 250),
     gambitHunger: 45,
@@ -1304,24 +1355,47 @@ export async function getTrainedBotMove(
   const phase = determineBotGamePhase(chess, plyApprox);
   const measuredPhase = bot.mistakeProfile?.phases?.[phase];
 
-  // Calibrate human error frequency directly from studied phase mistake rates when cloning a player
-  const fallbackSlipChance =
-    rating < 950 ? 0.16 : rating < 1250 ? 0.08 : rating < 1500 ? 0.045 : 0.015;
+  // Elo-anchored slip band so 1-ply PGN heuristics never drag a 2000 Elo clone down to 900 strength
+  const eloSlipBounds =
+    rating >= 2600
+      ? { base: 0.004, min: 0.0, max: 0.01 }
+      : rating >= 2100
+        ? { base: 0.012, min: 0.005, max: 0.025 }
+        : rating >= 1800
+          ? { base: 0.024, min: 0.012, max: 0.045 }
+          : rating >= 1550
+            ? { base: 0.042, min: 0.025, max: 0.075 }
+            : rating >= 1300
+              ? { base: 0.075, min: 0.045, max: 0.12 }
+              : rating >= 1050
+                ? { base: 0.12, min: 0.08, max: 0.18 }
+                : { base: 0.20, min: 0.13, max: 0.28 };
+
   const calibratedSlipChance = measuredPhase
-    ? Math.max(0.01, Math.min(0.36, measuredPhase.errorPct / 100))
-    : fallbackSlipChance;
+    ? Math.max(
+        eloSlipBounds.min,
+        Math.min(eloSlipBounds.max, (measuredPhase.errorPct / 100) * 0.45 + eloSlipBounds.base * 0.55)
+      )
+    : eloSlipBounds.base;
 
-  if (Math.random() < calibratedSlipChance && lines.length > 2) {
-    const isSevereRoll = measuredPhase
-      ? Math.random() < Math.min(0.65, measuredPhase.severePct / Math.max(1, measuredPhase.errorPct))
-      : rating < 1100;
-    const minGap = isSevereRoll ? 175 : 85;
-    const maxGap = isSevereRoll ? 420 : 230;
+  // Never deliberately throw away an easy mate-in-1/2 at >= 1300 Elo
+  const allowSlip = !(topMateForMover !== null && topMateForMover > 0 && topMateForMover <= 2 && rating >= 1300);
 
-    const slipPool = lines.filter((l, i) => {
+  if (allowSlip && Math.random() < calibratedSlipChance && rawLines.length > 2) {
+    const isSevereRoll =
+      rating < 1600 &&
+      (measuredPhase
+        ? Math.random() < Math.min(0.45, measuredPhase.severePct / Math.max(1, measuredPhase.errorPct))
+        : rating < 1100);
+    const minGap = rating >= 2100 ? 45 : rating >= 1650 ? 70 : isSevereRoll ? 150 : 85;
+    const maxGap = rating >= 2100 ? 110 : rating >= 1650 ? 155 : isSevereRoll ? 360 : 210;
+
+    const slipPool = rawLines.filter((l, i) => {
       const moverCp = turn === 'w' ? l.cp : -l.cp;
+      const moverMate = l.mate !== null ? (turn === 'w' ? l.mate : -l.mate) : null;
+      const avoidsSelfMate1 = rating < 900 || moverMate !== -1;
       const gap = topCp - moverCp;
-      return i > 0 && gap >= minGap && gap <= maxGap;
+      return i > 0 && avoidsSelfMate1 && gap >= minGap && gap <= maxGap;
     });
     if (slipPool.length > 0) {
       const picked = slipPool[Math.floor(Math.random() * slipPool.length)];
@@ -1343,32 +1417,38 @@ export async function getTrainedBotMove(
     }
   }
 
-  // Scale tolerance and human slip rate tightly with bot rating
+  // Tight Elo-scaled tolerance so Grandmasters (2700+) stay razor-sharp while lower tiers mix realistic choices
   const baseTolerance =
-    rating >= 2100
-      ? 40
-      : rating >= 1800
-        ? 68
-        : rating >= 1500
-          ? 95
-          : rating >= 1200
-            ? 145
-            : rating >= 950
-              ? 220
-              : 320;
-  const tolerance = baseTolerance + Math.round(bias.gambitHunger * 0.35);
+    rating >= 2600
+      ? 22
+      : rating >= 2100
+        ? 34
+        : rating >= 1800
+          ? 52
+          : rating >= 1550
+            ? 74
+            : rating >= 1300
+              ? 110
+              : rating >= 1050
+                ? 160
+                : 245;
+  const gambitPadding =
+    rating >= 2500 ? Math.round(bias.gambitHunger * 0.12) : Math.round(bias.gambitHunger * 0.24);
+  const tolerance = baseTolerance + gambitPadding;
 
-  const viable = lines.filter((l) => {
+  const viable = rawLines.filter((l) => {
     const moverCp = turn === 'w' ? l.cp : -l.cp;
-    if (lines[0].mate !== null) {
-      return l.mate === lines[0].mate;
+    const moverMate = l.mate !== null ? (turn === 'w' ? l.mate : -l.mate) : null;
+    if (topMateForMover !== null) {
+      return moverMate === topMateForMover;
     }
-    return topCp - moverCp <= tolerance && l.mate === null;
+    if (moverMate !== null && moverMate < 0) return false;
+    return topCp - moverCp <= tolerance;
   });
 
   if (viable.length <= 1) {
     return {
-      uci: lines[0].bestMoveUci || evalResult.bestMoveUci,
+      uci: topLine.bestMoveUci || evalResult.bestMoveUci,
       fromBook: false,
       reason: 'Only clean engine move',
     };
@@ -1380,12 +1460,26 @@ export async function getTrainedBotMove(
   const avoidsQueenTrades = bias.queenTradeAversion >= 60;
   const seeksQueenTrades = bias.endgameGrind >= 70 && bias.queenTradeAversion <= 35;
   const tempCp =
-    rating < 1000 ? 115 : rating < 1300 ? 78 : rating < 1600 ? 54 : 36;
+    rating >= 2600
+      ? 16
+      : rating >= 2100
+        ? 24
+        : rating >= 1800
+          ? 32
+          : rating >= 1550
+            ? 44
+            : rating >= 1300
+              ? 60
+              : rating >= 1050
+                ? 86
+                : 128;
 
   const scored = viable.map((l, idx) => {
     const moverCp = turn === 'w' ? l.cp : -l.cp;
     const evalGap = Math.max(0, topCp - moverCp);
-    let weight = Math.exp(-evalGap / tempCp) * (idx === 0 && rating >= 1500 ? 1.3 : 1.0);
+    const topAnchor = idx === 0 ? (rating >= 2200 ? 1.55 : rating >= 1600 ? 1.3 : 1.05) : 1.0;
+    const baseWeight = Math.exp(-evalGap / tempCp) * topAnchor;
+    let styleMultiplier = 1.0;
 
     let reasonTag =
       bot.styleCategory === 'personal'
@@ -1410,18 +1504,18 @@ export async function getTrainedBotMove(
           const rankNum = Number(m.to[1]);
           const forwardIntoEnemy = turn === 'w' ? rankNum >= 5 : rankNum <= 4;
 
-          // Aggressive / Gambit styling
+          // Multiplicative style modifiers preserve objective Elo strength while picking style-aligned equals
           if (bias.aggression >= 65) {
             if (oppAttackedAfter) {
-              weight += 0.24;
+              styleMultiplier += 0.22;
               reasonTag = 'Aggressive check · king pressure';
             }
             if (m.captured && m.piece !== 'q') {
-              weight += 0.16;
+              styleMultiplier += 0.14;
               reasonTag = 'Combat capture bias';
             }
             if (m.piece === 'p' && !m.captured && forwardIntoEnemy) {
-              weight += 0.14;
+              styleMultiplier += 0.12;
               reasonTag = 'Space-grabbing pawn storm';
             }
           }
@@ -1430,29 +1524,29 @@ export async function getTrainedBotMove(
             bias.gambitHunger >= 70 &&
             m.piece === 'p' &&
             ['f', 'g', 'b', 'c', 'e', 'd'].includes(m.to[0]) &&
-            evalGap > 15 &&
-            evalGap <= 115
+            evalGap > 10 &&
+            evalGap <= tolerance
           ) {
-            weight += 0.22;
-            reasonTag = 'Gambit sacrifice for initiative';
+            styleMultiplier += 0.20;
+            reasonTag = 'Gambit initiative';
           }
 
           // Castling preference
           if (m.san === 'O-O-O' && (bias.aggression >= 75 || prefersQueensideCastle)) {
-            weight += 0.22;
+            styleMultiplier += 0.20;
             reasonTag = prefersQueensideCastle
               ? 'Matches player queenside castle habit'
               : 'Sharp opposite-side castle';
           } else if (m.san === 'O-O' && prefersKingsideCastle) {
-            weight += 0.18;
+            styleMultiplier += 0.16;
           }
 
           // Queen trade preference
           if (m.piece === 'q' && m.captured === 'q') {
             if (avoidsQueenTrades) {
-              weight = Math.max(0.04, weight - 0.34);
+              styleMultiplier *= 0.65;
             } else if (seeksQueenTrades) {
-              weight += 0.34;
+              styleMultiplier += 0.30;
               reasonTag = 'Endgame grinder · traded Queens';
             }
           }
@@ -1460,15 +1554,15 @@ export async function getTrainedBotMove(
           // Endgame Grinder logic
           if (bias.endgameGrind >= 65 && inEndgame) {
             if (m.piece === 'k' && squareCentrality(m.to) > squareCentrality(m.from)) {
-              weight += 0.28;
+              styleMultiplier += 0.24;
               reasonTag = 'Endgame grinder · activated King';
             }
             if (m.piece === 'p' && !m.captured) {
-              weight += 0.18;
+              styleMultiplier += 0.16;
               reasonTag = 'Endgame grinder · pushed passed pawn';
             }
             if (m.captured && !avoidsQueenTrades) {
-              weight += 0.14;
+              styleMultiplier += 0.12;
               reasonTag = 'Simplified toward winning ending';
             }
           }
@@ -1477,7 +1571,7 @@ export async function getTrainedBotMove(
         // ignore
       }
     }
-    return { uci, weight, reasonTag };
+    return { uci, weight: baseWeight * styleMultiplier, reasonTag };
   });
 
   const sumW = scored.reduce((s, x) => s + x.weight, 0);

@@ -184,7 +184,7 @@ export const HomeAnalyzeView: React.FC<HomeAnalyzeViewProps> = memo(({
   };
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col" data-no-board-autocenter="true">
       {/* Hero Import Section + Animated Morphy Opera Game Showcase */}
       <section className="max-w-[1440px] mx-auto w-full px-3 sm:px-6 pt-6 sm:pt-10 pb-12 sm:pb-16 space-y-10">
         <div className="grid grid-cols-1 lg:grid-cols-[0.88fr_1.12fr] gap-6 lg:gap-8 items-center">

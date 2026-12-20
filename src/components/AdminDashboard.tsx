@@ -1026,7 +1026,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         App Store Release Links
                       </h2>
                       <p className="text-xs font-medium text-[#64748B]">
-                        Adding a link removes &ldquo;Link will be assigned soon&rdquo; on the Home screen.
+                        Adding a link removes &ldquo;Coming soon!&rdquo; on the Home screen.
                       </p>
                     </div>
                   </div>

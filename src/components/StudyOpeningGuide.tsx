@@ -525,6 +525,7 @@ export const StudyOpeningGuide: React.FC<StudyOpeningGuideProps> = ({
 
   // Lesson playback state
   const [stepIdx, setStepIdx] = useState<number>(0);
+  const [maxReachedIdx, setMaxReachedIdx] = useState<number>(0);
   const [fen, setFen] = useState<string>(() => new Chess().fen());
   const [lastMove, setLastMove] = useState<{ from: Square; to: Square } | null>(null);
   const [status, setStatus] = useState<'playing' | 'complete'>('playing');
@@ -579,10 +580,12 @@ export const StudyOpeningGuide: React.FC<StudyOpeningGuideProps> = ({
       const first = c.move(line.moves[0]);
       setFen(c.fen());
       setStepIdx(1);
+      setMaxReachedIdx(1);
       if (first) setLastMove({ from: first.from, to: first.to });
     } else {
       setFen(c.fen());
       setStepIdx(0);
+      setMaxReachedIdx(0);
     }
   };
 
@@ -645,6 +648,7 @@ export const StudyOpeningGuide: React.FC<StudyOpeningGuideProps> = ({
         } else {
           playChessSound('move');
         }
+        setMaxReachedIdx((m) => Math.max(m, nextIdx));
         return nextIdx;
       });
     }, 950);
@@ -664,6 +668,7 @@ export const StudyOpeningGuide: React.FC<StudyOpeningGuideProps> = ({
     setFen(c.fen());
     setLastMove(lastM);
     setStepIdx(clamped);
+    setMaxReachedIdx((m) => Math.max(m, clamped));
     setReplayNonce((n) => n + 1);
     if (clamped >= activeOpening.moves.length) {
       setStatus('complete');
@@ -742,11 +747,13 @@ export const StudyOpeningGuide: React.FC<StudyOpeningGuideProps> = ({
 
       if (completesNow) {
         setStepIdx(nextIdx);
+        setMaxReachedIdx((m) => Math.max(m, nextIdx));
         setStatus('complete');
         return true;
       }
 
       setStepIdx(nextIdx);
+      setMaxReachedIdx((m) => Math.max(m, nextIdx));
 
       // Auto-play opponent reply smoothly
       const replySan = activeOpening.moves[nextIdx];
@@ -757,6 +764,7 @@ export const StudyOpeningGuide: React.FC<StudyOpeningGuideProps> = ({
           setFen(replyChess.fen());
           setLastMove({ from: m.from, to: m.to });
           setStepIdx(nextIdx + 1);
+          setMaxReachedIdx((mx) => Math.max(mx, nextIdx + 1));
           setReplayNonce((n) => n + 1);
           if (nextIdx + 1 >= activeOpening.moves.length) {
             setStatus('complete');
@@ -967,13 +975,36 @@ export const StudyOpeningGuide: React.FC<StudyOpeningGuideProps> = ({
   return (
     <div className="max-w-[1260px] mx-auto w-full grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_390px] gap-4 items-start">
       {/* Left: Chess.com-sized Playable Board */}
-      <div className="board-col w-full max-w-[min(96vw,720px)] lg:w-[min(calc(100dvh-120px),100%,720px)] lg:max-w-full lg:min-w-[400px] mx-auto">
+      <div className="board-col w-full max-w-[min(96vw,720px)] lg:w-[min(calc(100dvh-120px),100%,720px)] lg:max-w-full lg:min-w-[400px] mx-auto space-y-2.5 lg:space-y-0">
+        {/* Mobile header bar above board so Back & Title frame the board in the middle */}
+        <div className="lg:hidden flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white dark:bg-[#262522] border border-[#DCE2E8] dark:border-[#3A3835] shadow-xs">
+          <button
+            type="button"
+            onClick={() => {
+              setIsAutoPlaying(false);
+              setViewMode('catalog');
+            }}
+            className="inline-flex items-center gap-1 text-xs font-display font-bold text-[#475569] dark:text-[#C5C3BE] cursor-pointer shrink-0"
+            aria-label="Back to Openings Guide"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Openings</span>
+          </button>
+          <span className="text-xs font-display font-extrabold text-[#1E293B] dark:text-[#F1F0EC] truncate">
+            {activeOpening.shortTitle}
+          </span>
+          <span className="text-xs font-mono font-bold tabular-nums text-[#58CC02] shrink-0">
+            {Math.min(playerCompletedMoves, playerTotalMoves)}/{playerTotalMoves}
+          </span>
+        </div>
+
         <div className="relative w-full aspect-square">
           <ChessBoard
             fen={fen}
             flipped={flipped}
             theme={boardTheme}
             interactive={status !== 'complete'}
+            autoCenterOnMount={true}
             allowedColor={activeOpening.side}
             lastMove={lastMove}
             arrows={hintArrows}
@@ -987,6 +1018,63 @@ export const StudyOpeningGuide: React.FC<StudyOpeningGuideProps> = ({
             replayNonce={replayNonce}
             onMove={handleLessonMove}
           />
+        </div>
+
+        {/* Backward / Forward + Clickable Moves Strip directly below chessboard */}
+        <div className="rounded-xl bg-white dark:bg-[#262522] border border-[#DCE2E8] dark:border-[#3A3835] p-2 space-y-1.5 shadow-xs lg:mt-2.5">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => stepToIndex(stepIdx - 1)}
+              disabled={stepIdx === 0}
+              aria-label="Previous move"
+              className="min-h-[36px] px-3 rounded-lg bg-[#F1F5F9] dark:bg-[#312F2C] hover:bg-[#E2E8F0] dark:hover:bg-[#3C3935] text-xs font-display font-bold text-[#1E293B] dark:text-[#F1F0EC] disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer disabled:cursor-default"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Prev</span>
+            </button>
+
+            <div className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar px-1">
+              {maxReachedIdx === 0 && !completedIds[activeOpening.id] ? (
+                <span className="text-[11px] font-semibold text-[#64748B] dark:text-[#9E9B95] mx-auto">
+                  Played moves appear here
+                </span>
+              ) : (
+                activeOpening.moves
+                  .slice(0, completedIds[activeOpening.id] ? activeOpening.moves.length : maxReachedIdx)
+                  .map((san, idx) => {
+                    const targetPly = idx + 1;
+                    const active = stepIdx === targetPly;
+                    return (
+                      <button
+                        key={`${targetPly}-${san}`}
+                        type="button"
+                        onClick={() => stepToIndex(targetPly)}
+                        className={`px-2 py-1 rounded-md text-[11px] font-mono font-bold shrink-0 cursor-pointer transition-colors ${
+                          active
+                            ? 'bg-[#81B64C] text-white'
+                            : 'bg-[#F1F5F9] dark:bg-[#312F2C] text-[#334155] dark:text-[#DDDAD4] hover:bg-[#E2E8F0] dark:hover:bg-[#3D3A36]'
+                        }`}
+                      >
+                        {idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}. ` : ''}
+                        {san}
+                      </button>
+                    );
+                  })
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => stepToIndex(stepIdx + 1)}
+              disabled={stepIdx >= activeOpening.moves.length}
+              aria-label="Next move"
+              className="min-h-[36px] px-3 rounded-lg bg-[#F1F5F9] dark:bg-[#312F2C] hover:bg-[#E2E8F0] dark:hover:bg-[#3C3935] text-xs font-display font-bold text-[#1E293B] dark:text-[#F1F0EC] disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer disabled:cursor-default"
+            >
+              <span>Next</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
 

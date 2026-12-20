@@ -7,6 +7,8 @@ import {
   Award,
   BookOpen,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   Crown,
   Flame,
@@ -45,7 +47,7 @@ import { BoardThemeId, EngineEvaluation } from '../types/chess';
 import { playChessSound } from '../utils/sound';
 import { CoachMarkMascot, playCoachScheduleSound } from './CoachMarkMascot';
 import { BoardArrow, ChessBoard } from './ChessBoard';
-import { RoadmapStepPage } from './RoadmapStepPage';
+import { RoadmapDrillFrame, RoadmapStepPage } from './RoadmapStepPage';
 
 interface ProgressTrainingViewProps {
   connectedUsername: string;
@@ -245,6 +247,10 @@ export const ProgressTrainingView: React.FC<ProgressTrainingViewProps> = ({
   const [gradingMove, setGradingMove] = useState(false);
   const [showBestArrow, setShowBestArrow] = useState(false);
   const [lastMove, setLastMove] = useState<{ from: Square; to: Square } | null>(null);
+  const [drillFrames, setDrillFrames] = useState<RoadmapDrillFrame[]>(() => [
+    { fen: new Chess().fen(), lastMove: null, san: '' },
+  ]);
+  const [drillViewIdx, setDrillViewIdx] = useState<number | null>(null);
   const [drillFeedback, setDrillFeedback] = useState<{
     status: 'ready' | 'pass' | 'warn';
     title: string;
@@ -260,6 +266,7 @@ export const ProgressTrainingView: React.FC<ProgressTrainingViewProps> = ({
   const [coursePly, setCoursePly] = useState<number>(0);
   const [openingFen, setOpeningFen] = useState<string>(new Chess().fen());
   const [openingLastMove, setOpeningLastMove] = useState<{ from: Square; to: Square } | null>(null);
+  const [openingViewPly, setOpeningViewPly] = useState<number | null>(null);
   const [openingShowHint, setOpeningShowHint] = useState(false);
   const [openingFeedback, setOpeningFeedback] = useState<{
     status: 'ready' | 'good' | 'wrong' | 'complete';
@@ -442,6 +449,8 @@ export const ProgressTrainingView: React.FC<ProgressTrainingViewProps> = ({
     setBaseFen(node.fen);
     setDrillFen(node.fen);
     setLastMove(null);
+    setDrillFrames([{ fen: node.fen, lastMove: null, san: '' }]);
+    setDrillViewIdx(null);
     setShowBestArrow(false);
     setDrillFeedback({
       status: 'ready',
@@ -533,6 +542,7 @@ export const ProgressTrainingView: React.FC<ProgressTrainingViewProps> = ({
     }
     setCoursePly(startPly);
     setOpeningFen(start.fen());
+    setOpeningViewPly(null);
     setOpeningShowHint(false);
     setOpeningFeedback({
       status: 'ready',
@@ -578,6 +588,11 @@ export const ProgressTrainingView: React.FC<ProgressTrainingViewProps> = ({
 
       setDrillFen(nextFen);
       setLastMove({ from: move.from, to: move.to });
+      setDrillFrames((prev) => [
+        ...prev,
+        { fen: nextFen, lastMove: { from: move.from, to: move.to }, san: played.san },
+      ]);
+      setDrillViewIdx(null);
       setGradingMove(true);
 
       void stockfishEngine
@@ -677,6 +692,7 @@ export const ProgressTrainingView: React.FC<ProgressTrainingViewProps> = ({
       playChessSound(played.captured ? 'capture' : 'move');
       setOpeningFen(game.fen());
       setOpeningLastMove({ from: move.from, to: move.to });
+      setOpeningViewPly(null);
       setOpeningShowHint(false);
 
       const nextPly = coursePly + 1;
@@ -714,6 +730,7 @@ export const ProgressTrainingView: React.FC<ProgressTrainingViewProps> = ({
             playChessSound(replyMove.captured ? 'capture' : 'move');
             setOpeningFen(replyChess.fen());
             setOpeningLastMove({ from: replyMove.from, to: replyMove.to });
+            setOpeningViewPly(null);
             const afterReplyPly = nextPly + 1;
             setCoursePly(afterReplyPly);
 
@@ -806,6 +823,38 @@ export const ProgressTrainingView: React.FC<ProgressTrainingViewProps> = ({
     [roadmapNodes]
   );
 
+  const openingFrames = useMemo<RoadmapDrillFrame[]>(() => {
+    const frames: RoadmapDrillFrame[] = [
+      { fen: new Chess().fen(), lastMove: null, san: '' },
+    ];
+    if (!activeCourse) return frames;
+    const chess = new Chess();
+    const limit = Math.min(coursePly, activeCourse.pgnMoves.length);
+    for (let i = 0; i < limit; i++) {
+      const m = chess.move(activeCourse.pgnMoves[i]);
+      if (!m) break;
+      frames.push({
+        fen: chess.fen(),
+        lastMove: { from: m.from, to: m.to },
+        san: m.san,
+      });
+    }
+    return frames;
+  }, [activeCourse, coursePly]);
+
+  const openingMaxIdx = Math.max(0, openingFrames.length - 1);
+  const effectiveOpeningPly =
+    openingViewPly === null
+      ? openingMaxIdx
+      : Math.max(0, Math.min(openingViewPly, openingMaxIdx));
+  const displayedOpeningFrame =
+    openingFrames[effectiveOpeningPly] || {
+      fen: openingFen,
+      lastMove: openingLastMove,
+      san: '',
+    };
+  const isViewingLiveOpening = effectiveOpeningPly >= openingMaxIdx;
+
   const openingStepProgressPct = activeCourse
     ? Math.round((coursePly / Math.max(1, activeCourse.pgnMoves.length)) * 100)
     : 0;
@@ -815,6 +864,9 @@ export const ProgressTrainingView: React.FC<ProgressTrainingViewProps> = ({
       <RoadmapStepPage
         node={activeNode}
         drillFen={drillFen}
+        drillFrames={drillFrames}
+        drillViewIdx={drillViewIdx}
+        onSelectDrillIdx={setDrillViewIdx}
         boardTheme={boardTheme}
         currentEval={currentEval}
         gradingMove={gradingMove}
@@ -830,6 +882,8 @@ export const ProgressTrainingView: React.FC<ProgressTrainingViewProps> = ({
         onReset={() => {
           setDrillFen(baseFen);
           setLastMove(null);
+          setDrillFrames([{ fen: baseFen, lastMove: null, san: '' }]);
+          setDrillViewIdx(null);
           setShowBestArrow(false);
           setDrillFeedback({
             status: 'ready',
@@ -841,9 +895,11 @@ export const ProgressTrainingView: React.FC<ProgressTrainingViewProps> = ({
           });
         }}
         onToggleHint={() => {
-          if (drillFen !== baseFen) {
+          if (drillFen !== baseFen || drillViewIdx !== null) {
             setDrillFen(baseFen);
             setLastMove(null);
+            setDrillFrames([{ fen: baseFen, lastMove: null, san: '' }]);
+            setDrillViewIdx(null);
             setShowBestArrow(true);
             setDrillFeedback({
               status: 'ready',
@@ -1372,6 +1428,9 @@ export const ProgressTrainingView: React.FC<ProgressTrainingViewProps> = ({
                 node={activeNode}
                 drillFen={drillFen}
                 baseFen={baseFen}
+                drillFrames={drillFrames}
+                drillViewIdx={drillViewIdx}
+                onSelectDrillIdx={setDrillViewIdx}
                 boardTheme={boardTheme}
                 currentEval={currentEval}
                 gradingMove={gradingMove}
@@ -1385,6 +1444,8 @@ export const ProgressTrainingView: React.FC<ProgressTrainingViewProps> = ({
                 onReset={() => {
                   setDrillFen(baseFen);
                   setLastMove(null);
+                  setDrillFrames([{ fen: baseFen, lastMove: null, san: '' }]);
+                  setDrillViewIdx(null);
                   setShowBestArrow(false);
                   setDrillFeedback({
                     status: 'ready',
@@ -1396,9 +1457,11 @@ export const ProgressTrainingView: React.FC<ProgressTrainingViewProps> = ({
                   });
                 }}
                 onToggleHint={() => {
-                  if (drillFen !== baseFen) {
+                  if (drillFen !== baseFen || drillViewIdx !== null) {
                     setDrillFen(baseFen);
                     setLastMove(null);
+                    setDrillFrames([{ fen: baseFen, lastMove: null, san: '' }]);
+                    setDrillViewIdx(null);
                     setShowBestArrow(true);
                   } else {
                     setShowBestArrow((s) => !s);
@@ -1556,18 +1619,96 @@ export const ProgressTrainingView: React.FC<ProgressTrainingViewProps> = ({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-                <div className="md:col-span-7">
+                <div className="md:col-span-7 space-y-2.5">
                   <div className="w-full max-w-[400px] mx-auto rounded-2xl overflow-hidden border-2 border-[#E5E5E5] dark:border-[#293B47]">
                     <ChessBoard
-                      fen={openingFen}
+                      fen={displayedOpeningFrame.fen}
                       flipped={activeCourse.side === 'b'}
                       theme={boardTheme}
-                      interactive={coursePly < activeCourse.pgnMoves.length && hearts > 0}
+                      interactive={
+                        coursePly < activeCourse.pgnMoves.length &&
+                        hearts > 0 &&
+                        isViewingLiveOpening
+                      }
                       allowedColor={activeCourse.side}
-                      lastMove={openingLastMove}
-                      arrows={openingHintArrows}
+                      lastMove={displayedOpeningFrame.lastMove}
+                      arrows={isViewingLiveOpening ? openingHintArrows : []}
                       onMove={handleOpeningTrainerMove}
                     />
+                  </div>
+
+                  <div className="w-full max-w-[400px] mx-auto space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setOpeningViewPly(Math.max(0, effectiveOpeningPly - 1))}
+                        disabled={effectiveOpeningPly <= 0}
+                        aria-label="Previous move"
+                        className="min-h-[36px] px-3 rounded-xl bg-[#F7F7F7] dark:bg-[#233642] border border-[#E5E5E5] dark:border-[#293B47] text-xs font-display font-black text-[#1E293B] dark:text-white inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                        <span>Prev</span>
+                      </button>
+
+                      <span className="text-[11px] font-mono font-bold text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+                        {effectiveOpeningPly === 0
+                          ? 'Start'
+                          : `Ply ${effectiveOpeningPly}/${openingMaxIdx}`}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextPly = effectiveOpeningPly + 1;
+                          setOpeningViewPly(nextPly >= openingMaxIdx ? null : nextPly);
+                        }}
+                        disabled={isViewingLiveOpening}
+                        aria-label="Next move"
+                        className="min-h-[36px] px-3 rounded-xl bg-[#F7F7F7] dark:bg-[#233642] border border-[#E5E5E5] dark:border-[#293B47] text-xs font-display font-black text-[#1E293B] dark:text-white inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                      >
+                        <span>Next</span>
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {openingFrames.length > 1 && (
+                      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setOpeningViewPly(0)}
+                          className={`px-2 py-1 rounded-lg text-[11px] font-mono font-bold shrink-0 cursor-pointer transition-colors ${
+                            effectiveOpeningPly === 0
+                              ? 'bg-[#1CB0F6] text-white'
+                              : 'bg-[#F1F5F9] dark:bg-[#233642] text-[#475569] dark:text-[#CBD5E1] hover:bg-[#E2E8F0]'
+                          }`}
+                        >
+                          Start
+                        </button>
+                        {openingFrames.slice(1).map((frame, i) => {
+                          const ply = i + 1;
+                          const moveNum = Math.floor(i / 2) + 1;
+                          const label =
+                            i % 2 === 0 ? `${moveNum}.${frame.san}` : `${moveNum}...${frame.san}`;
+                          const isSelected = effectiveOpeningPly === ply;
+                          return (
+                            <button
+                              key={`${ply}-${frame.san}`}
+                              type="button"
+                              onClick={() =>
+                                setOpeningViewPly(ply >= openingMaxIdx ? null : ply)
+                              }
+                              className={`px-2 py-1 rounded-lg text-[11px] font-mono font-bold shrink-0 cursor-pointer transition-colors ${
+                                isSelected
+                                  ? 'bg-[#1CB0F6] text-white'
+                                  : 'bg-[#F1F5F9] dark:bg-[#233642] text-[#1E293B] dark:text-[#E2E8F0] hover:bg-[#E2E8F0]'
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1781,6 +1922,9 @@ export const ProgressTrainingView: React.FC<ProgressTrainingViewProps> = ({
                   node={activeNode}
                   drillFen={drillFen}
                   baseFen={baseFen}
+                  drillFrames={drillFrames}
+                  drillViewIdx={drillViewIdx}
+                  onSelectDrillIdx={setDrillViewIdx}
                   boardTheme={boardTheme}
                   currentEval={currentEval}
                   gradingMove={gradingMove}
@@ -1794,12 +1938,16 @@ export const ProgressTrainingView: React.FC<ProgressTrainingViewProps> = ({
                   onReset={() => {
                     setDrillFen(baseFen);
                     setLastMove(null);
+                    setDrillFrames([{ fen: baseFen, lastMove: null, san: '' }]);
+                    setDrillViewIdx(null);
                     setShowBestArrow(false);
                   }}
                   onToggleHint={() => {
-                    if (drillFen !== baseFen) {
+                    if (drillFen !== baseFen || drillViewIdx !== null) {
                       setDrillFen(baseFen);
                       setLastMove(null);
+                      setDrillFrames([{ fen: baseFen, lastMove: null, san: '' }]);
+                      setDrillViewIdx(null);
                       setShowBestArrow(true);
                     } else {
                       setShowBestArrow((s) => !s);
@@ -1821,6 +1969,9 @@ interface DrillBoardCardProps {
   node: RoadmapNode;
   drillFen: string;
   baseFen: string;
+  drillFrames?: RoadmapDrillFrame[];
+  drillViewIdx?: number | null;
+  onSelectDrillIdx?: (idx: number | null) => void;
   boardTheme: BoardThemeId;
   currentEval: EngineEvaluation | null;
   gradingMove: boolean;
@@ -1844,6 +1995,9 @@ interface DrillBoardCardProps {
 const DrillBoardCard: React.FC<DrillBoardCardProps> = ({
   node,
   drillFen,
+  drillFrames,
+  drillViewIdx = null,
+  onSelectDrillIdx,
   boardTheme,
   currentEval,
   gradingMove,
@@ -1860,6 +2014,16 @@ const DrillBoardCard: React.FC<DrillBoardCardProps> = ({
   onAskLoveChessAi,
 }) => {
   const lockedOut = hearts <= 0;
+  const frames: RoadmapDrillFrame[] =
+    drillFrames && drillFrames.length > 0
+      ? drillFrames
+      : [{ fen: drillFen, lastMove, san: '' }];
+  const maxFrameIdx = frames.length - 1;
+  const activeFrameIdx =
+    drillViewIdx === null ? maxFrameIdx : Math.max(0, Math.min(drillViewIdx, maxFrameIdx));
+  const displayedFrame = frames[activeFrameIdx] || { fen: drillFen, lastMove, san: '' };
+  const isViewingLive = activeFrameIdx >= maxFrameIdx;
+
   return (
     <div className="rounded-3xl bg-white dark:bg-[#182630] border-2 border-[#E5E5E5] dark:border-[#293B47] border-b-4 overflow-hidden shadow-sm">
       <div className="p-5 sm:p-6 space-y-5">
@@ -1884,19 +2048,92 @@ const DrillBoardCard: React.FC<DrillBoardCardProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-          <div className="md:col-span-7">
+          <div className="md:col-span-7 space-y-2.5">
             <div className="w-full max-w-[400px] mx-auto rounded-2xl overflow-hidden border-2 border-[#E5E5E5] dark:border-[#293B47]">
               <ChessBoard
-                fen={drillFen}
+                fen={displayedFrame.fen}
                 flipped={node.playerColor === 'b'}
                 theme={boardTheme}
-                interactive={!gradingMove && !lockedOut}
+                interactive={!gradingMove && !lockedOut && isViewingLive}
                 allowedColor={node.playerColor}
-                lastMove={lastMove}
-                arrows={hintArrows}
+                lastMove={displayedFrame.lastMove}
+                arrows={isViewingLive ? hintArrows : []}
                 onMove={onMove}
               />
             </div>
+
+            {onSelectDrillIdx && (
+              <div className="w-full max-w-[400px] mx-auto space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onSelectDrillIdx(Math.max(0, activeFrameIdx - 1))}
+                    disabled={activeFrameIdx <= 0}
+                    aria-label="Previous move"
+                    className="min-h-[36px] px-3 rounded-xl bg-[#F7F7F7] dark:bg-[#233642] border border-[#E5E5E5] dark:border-[#293B47] text-xs font-display font-black text-[#1E293B] dark:text-white inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Prev</span>
+                  </button>
+
+                  <span className="text-[11px] font-mono font-bold text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+                    {activeFrameIdx === 0
+                      ? 'Start'
+                      : `Move ${activeFrameIdx}/${maxFrameIdx}`}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextIdx = activeFrameIdx + 1;
+                      onSelectDrillIdx(nextIdx >= maxFrameIdx ? null : nextIdx);
+                    }}
+                    disabled={isViewingLive}
+                    aria-label="Next move"
+                    className="min-h-[36px] px-3 rounded-xl bg-[#F7F7F7] dark:bg-[#233642] border border-[#E5E5E5] dark:border-[#293B47] text-xs font-display font-black text-[#1E293B] dark:text-white inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {frames.length > 1 && (
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                    <button
+                      type="button"
+                      onClick={() => onSelectDrillIdx(0)}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-mono font-bold shrink-0 cursor-pointer transition-colors ${
+                        activeFrameIdx === 0
+                          ? 'bg-[#58CC02] text-white'
+                          : 'bg-[#F1F5F9] dark:bg-[#233642] text-[#475569] dark:text-[#CBD5E1] hover:bg-[#E2E8F0]'
+                      }`}
+                    >
+                      Start
+                    </button>
+                    {frames.slice(1).map((frame, i) => {
+                      const frameIdx = i + 1;
+                      const isSelected = activeFrameIdx === frameIdx;
+                      return (
+                        <button
+                          key={`${frameIdx}-${frame.san}`}
+                          type="button"
+                          onClick={() =>
+                            onSelectDrillIdx(frameIdx >= maxFrameIdx ? null : frameIdx)
+                          }
+                          className={`px-2 py-1 rounded-lg text-[11px] font-mono font-bold shrink-0 cursor-pointer transition-colors ${
+                            isSelected
+                              ? 'bg-[#58CC02] text-white'
+                              : 'bg-[#F1F5F9] dark:bg-[#233642] text-[#1E293B] dark:text-[#E2E8F0] hover:bg-[#E2E8F0]'
+                          }`}
+                        >
+                          {frameIdx}. {frame.san}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="md:col-span-5 space-y-3">

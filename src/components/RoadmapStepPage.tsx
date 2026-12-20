@@ -5,6 +5,8 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   Heart,
   Lightbulb,
@@ -23,9 +25,18 @@ import {
 import { BoardArrow, ChessBoard } from './ChessBoard';
 import { CoachMarkMascot, playCoachScheduleSound } from './CoachMarkMascot';
 
+export interface RoadmapDrillFrame {
+  fen: string;
+  lastMove: { from: Square; to: Square } | null;
+  san: string;
+}
+
 interface RoadmapStepPageProps {
   node: RoadmapNode;
   drillFen: string;
+  drillFrames?: RoadmapDrillFrame[];
+  drillViewIdx?: number | null;
+  onSelectDrillIdx?: (idx: number | null) => void;
   boardTheme: BoardThemeId;
   currentEval: EngineEvaluation | null;
   gradingMove: boolean;
@@ -51,6 +62,9 @@ interface RoadmapStepPageProps {
 export const RoadmapStepPage: React.FC<RoadmapStepPageProps> = ({
   node,
   drillFen,
+  drillFrames,
+  drillViewIdx = null,
+  onSelectDrillIdx,
   boardTheme,
   currentEval,
   gradingMove,
@@ -68,6 +82,16 @@ export const RoadmapStepPage: React.FC<RoadmapStepPageProps> = ({
   onNextNode,
   onAskLoveChessAi,
 }) => {
+  const frames: RoadmapDrillFrame[] =
+    drillFrames && drillFrames.length > 0
+      ? drillFrames
+      : [{ fen: drillFen, lastMove, san: '' }];
+  const maxFrameIdx = frames.length - 1;
+  const activeFrameIdx =
+    drillViewIdx === null ? maxFrameIdx : Math.max(0, Math.min(drillViewIdx, maxFrameIdx));
+  const displayedFrame = frames[activeFrameIdx] || { fen: drillFen, lastMove, san: '' };
+  const isViewingLive = activeFrameIdx >= maxFrameIdx;
+
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [node.stepOrder]);
@@ -174,17 +198,90 @@ export const RoadmapStepPage: React.FC<RoadmapStepPageProps> = ({
                 </div>
               )}
 
-              <div className="w-full max-w-[490px] mx-auto">
+              <div className="w-full max-w-[490px] mx-auto space-y-2.5">
                 <ChessBoard
-                  fen={drillFen}
+                  fen={displayedFrame.fen}
                   flipped={node.playerColor === 'b'}
                   theme={boardTheme}
-                  interactive={hearts > 0 && !gradingMove}
+                  interactive={hearts > 0 && !gradingMove && isViewingLive}
                   allowedColor={node.playerColor}
-                  lastMove={lastMove}
-                  arrows={showBestArrow ? hintArrows : []}
+                  lastMove={displayedFrame.lastMove}
+                  arrows={showBestArrow && isViewingLive ? hintArrows : []}
                   onMove={onMove}
                 />
+
+                {onSelectDrillIdx && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onSelectDrillIdx(Math.max(0, activeFrameIdx - 1))}
+                        disabled={activeFrameIdx <= 0}
+                        aria-label="Previous move"
+                        className="min-h-[38px] px-3 rounded-xl bg-[#F1F2EC] dark:bg-[#232C27] hover:bg-[#E5E7DF] dark:hover:bg-[#2C3731] text-xs font-display font-bold text-[#1A1D19] dark:text-white inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                        <span>Prev</span>
+                      </button>
+
+                      <span className="text-[11px] font-mono font-bold text-[#5A6058] dark:text-[#A3ACA2] tabular-nums">
+                        {activeFrameIdx === 0
+                          ? 'Start Position'
+                          : `Move ${activeFrameIdx}/${maxFrameIdx}`}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextIdx = activeFrameIdx + 1;
+                          onSelectDrillIdx(nextIdx >= maxFrameIdx ? null : nextIdx);
+                        }}
+                        disabled={isViewingLive}
+                        aria-label="Next move"
+                        className="min-h-[38px] px-3 rounded-xl bg-[#F1F2EC] dark:bg-[#232C27] hover:bg-[#E5E7DF] dark:hover:bg-[#2C3731] text-xs font-display font-bold text-[#1A1D19] dark:text-white inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                      >
+                        <span>Next</span>
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {frames.length > 1 && (
+                      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                        <button
+                          type="button"
+                          onClick={() => onSelectDrillIdx(0)}
+                          className={`px-2 py-1 rounded-lg text-[11px] font-mono font-bold shrink-0 cursor-pointer transition-colors ${
+                            activeFrameIdx === 0
+                              ? 'bg-[#2D5A3D] text-white'
+                              : 'bg-[#F1F2EC] dark:bg-[#232C27] text-[#4A5048] dark:text-[#C5CCC4] hover:bg-[#E5E7DF]'
+                          }`}
+                        >
+                          Start
+                        </button>
+                        {frames.slice(1).map((frame, i) => {
+                          const frameIdx = i + 1;
+                          const isSelected = activeFrameIdx === frameIdx;
+                          return (
+                            <button
+                              key={`${frameIdx}-${frame.san}`}
+                              type="button"
+                              onClick={() =>
+                                onSelectDrillIdx(frameIdx >= maxFrameIdx ? null : frameIdx)
+                              }
+                              className={`px-2 py-1 rounded-lg text-[11px] font-mono font-bold shrink-0 cursor-pointer transition-colors ${
+                                isSelected
+                                  ? 'bg-[#2D5A3D] text-white'
+                                  : 'bg-[#F1F2EC] dark:bg-[#232C27] text-[#1A1D19] dark:text-[#E2E8F0] hover:bg-[#E5E7DF]'
+                              }`}
+                            >
+                              {frameIdx}. {frame.san}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Touch-friendly Action Controls */}

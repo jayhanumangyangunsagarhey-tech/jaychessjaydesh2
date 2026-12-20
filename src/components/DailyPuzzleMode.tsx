@@ -4,6 +4,8 @@ import {
   ArrowLeftRight,
   ArrowRight,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Flame,
   Layers,
@@ -179,6 +181,10 @@ export const DailyPuzzleMode: React.FC<DailyPuzzleModeProps> = ({
   const [status, setStatus] = useState<'playing' | 'wrong' | 'solved'>('playing');
   const [hintSq, setHintSq] = useState<Square | null>(null);
   const [lastMove, setLastMove] = useState<{ from: Square; to: Square } | null>(null);
+  const [moveFrames, setMoveFrames] = useState<
+    Array<{ fen: string; lastMove: { from: Square; to: Square } | null; san: string }>
+  >(() => [{ fen: vaultPuzzle.fen, lastMove: null, san: '' }]);
+  const [viewFrameIdx, setViewFrameIdx] = useState<number | null>(null);
   const [replayNonce, setReplayNonce] = useState(0);
   const [boardFlippedOverride, setBoardFlippedOverride] = useState<boolean | null>(null);
 
@@ -298,6 +304,8 @@ export const DailyPuzzleMode: React.FC<DailyPuzzleModeProps> = ({
 
   const loadBlunderBoard = (puzzle: BlunderPuzzle) => {
     setFen(puzzle.fenBefore);
+    setMoveFrames([{ fen: puzzle.fenBefore, lastMove: null, san: '' }]);
+    setViewFrameIdx(null);
     setSolutionMoves(puzzle.solutionMoves);
     setPlayerColor(puzzle.playerColor);
     setStepIdx(0);
@@ -375,6 +383,8 @@ export const DailyPuzzleMode: React.FC<DailyPuzzleModeProps> = ({
       setJumpInput(String(fallback.id));
       setVaultPuzzle(fallback);
       setFen(fallback.fen);
+      setMoveFrames([{ fen: fallback.fen, lastMove: null, san: '' }]);
+      setViewFrameIdx(null);
       setSolutionMoves(fallback.solutionMoves);
       setPlayerColor(fallback.playerColor);
       setStepIdx(0);
@@ -391,6 +401,8 @@ export const DailyPuzzleMode: React.FC<DailyPuzzleModeProps> = ({
     setJumpInput(String(p.id));
     setVaultPuzzle(p);
     setFen(p.fen);
+    setMoveFrames([{ fen: p.fen, lastMove: null, san: '' }]);
+    setViewFrameIdx(null);
     setSolutionMoves(p.solutionMoves);
     setPlayerColor(p.playerColor);
     setStepIdx(0);
@@ -422,7 +434,10 @@ export const DailyPuzzleMode: React.FC<DailyPuzzleModeProps> = ({
       }));
 
       setSolutionMoves(mapped);
-      setFen(baseChess.fen());
+      const baseFen = baseChess.fen();
+      setFen(baseFen);
+      setMoveFrames([{ fen: baseFen, lastMove: null, san: '' }]);
+      setViewFrameIdx(null);
       setPlayerColor(baseChess.turn());
       setStepIdx(0);
       setStatus('playing');
@@ -568,8 +583,12 @@ export const DailyPuzzleMode: React.FC<DailyPuzzleModeProps> = ({
       }
 
       setHintSq(null);
-      setFen(chess.fen());
-      setLastMove({ from: played.from, to: played.to });
+      const playedFen = chess.fen();
+      const playedLm = { from: played.from, to: played.to };
+      setFen(playedFen);
+      setLastMove(playedLm);
+      setMoveFrames((prev) => [...prev, { fen: playedFen, lastMove: playedLm, san: played.san }]);
+      setViewFrameIdx(null);
       setReplayNonce((n) => n + 1);
 
       if (chess.isCheck()) playChessSound('check');
@@ -596,8 +615,12 @@ export const DailyPuzzleMode: React.FC<DailyPuzzleModeProps> = ({
           promotion: oppMove.promotion,
         });
         if (m) {
-          setFen(replyChess.fen());
-          setLastMove({ from: m.from, to: m.to });
+          const replyFen = replyChess.fen();
+          const replyLm = { from: m.from, to: m.to };
+          setFen(replyFen);
+          setLastMove(replyLm);
+          setMoveFrames((prev) => [...prev, { fen: replyFen, lastMove: replyLm, san: m.san }]);
+          setViewFrameIdx(null);
           setStepIdx(nextIdx + 1);
           playChessSound(
             replyChess.isCheck()
@@ -912,33 +935,112 @@ export const DailyPuzzleMode: React.FC<DailyPuzzleModeProps> = ({
               </div>
             )}
 
-            <div className="relative w-full aspect-square">
-              <ChessBoard
-                fen={fen}
-                flipped={boardFlippedOverride !== null ? boardFlippedOverride : playerColor === 'b'}
-                theme={boardTheme}
-                interactive={
-                  !loading &&
-                  status !== 'solved' &&
-                  !(
-                    sourceMode === 'blunder' &&
-                    (!activeBlunderPuzzle || (rushFormat === 'rush3min' && rushPhase === 'finished'))
-                  )
-                }
-                allowedColor={playerColor}
-                lastMove={lastMove}
-                classificationBadge={
-                  status === 'solved' && lastMove
-                    ? { square: lastMove.to, classification: 'brilliant' }
-                    : status === 'wrong' && lastMove
-                      ? { square: lastMove.to, classification: 'blunder' }
-                      : null
-                }
-                hintSquare={hintSq}
-                replayNonce={replayNonce}
-                onMove={handleMove}
-              />
-            </div>
+            {(() => {
+              const maxFrame = Math.max(0, moveFrames.length - 1);
+              const activeFrameIdx =
+                viewFrameIdx !== null ? Math.min(viewFrameIdx, maxFrame) : maxFrame;
+              const isViewingLatest = viewFrameIdx === null || viewFrameIdx >= maxFrame;
+              const displayFen = moveFrames[activeFrameIdx]?.fen ?? fen;
+              const displayLastMove =
+                activeFrameIdx === 0 ? null : moveFrames[activeFrameIdx]?.lastMove ?? lastMove;
+
+              return (
+                <>
+                  <div className="relative w-full aspect-square">
+                    <ChessBoard
+                      fen={displayFen}
+                      flipped={
+                        boardFlippedOverride !== null ? boardFlippedOverride : playerColor === 'b'
+                      }
+                      theme={boardTheme}
+                      interactive={
+                        !loading &&
+                        status !== 'solved' &&
+                        isViewingLatest &&
+                        !(
+                          sourceMode === 'blunder' &&
+                          (!activeBlunderPuzzle ||
+                            (rushFormat === 'rush3min' && rushPhase === 'finished'))
+                        )
+                      }
+                      allowedColor={playerColor}
+                      lastMove={displayLastMove}
+                      classificationBadge={
+                        isViewingLatest && status === 'solved' && displayLastMove
+                          ? { square: displayLastMove.to, classification: 'brilliant' }
+                          : isViewingLatest && status === 'wrong' && displayLastMove
+                            ? { square: displayLastMove.to, classification: 'blunder' }
+                            : null
+                      }
+                      hintSquare={isViewingLatest ? hintSq : null}
+                      replayNonce={replayNonce}
+                      onMove={handleMove}
+                    />
+                  </div>
+
+                  {/* Move History Strip + Backward / Forward Navigation */}
+                  <div className="w-full max-w-full box-border rounded-2xl bg-[#EAEFF4] dark:bg-[#0F191E] border-2 border-[#DCE2E8] dark:border-[#233642] p-1.5 space-y-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target = Math.max(0, activeFrameIdx - 1);
+                          setViewFrameIdx(target >= maxFrame ? null : target);
+                        }}
+                        disabled={activeFrameIdx <= 0}
+                        aria-label="Previous move"
+                        className="duo-btn duo-btn-slate min-h-[38px] px-3 rounded-xl disabled:opacity-40 cursor-pointer disabled:cursor-default inline-flex items-center justify-center gap-1 text-xs font-display font-extrabold"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                        <span>Prev</span>
+                      </button>
+
+                      <div className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar px-1">
+                        {moveFrames.length <= 1 ? (
+                          <span className="text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8] mx-auto">
+                            Moves appear here as you play
+                          </span>
+                        ) : (
+                          moveFrames.slice(1).map((fr, idx) => {
+                            const ply = idx + 1;
+                            const active = activeFrameIdx === ply;
+                            return (
+                              <button
+                                key={`${ply}-${fr.san}`}
+                                type="button"
+                                onClick={() => setViewFrameIdx(ply >= maxFrame ? null : ply)}
+                                className={`px-2 py-1 rounded-lg text-[11px] font-mono font-bold shrink-0 cursor-pointer transition-colors ${
+                                  active
+                                    ? 'bg-[#58CC02] text-white'
+                                    : 'bg-white dark:bg-[#1B2B34] text-[#1E293B] dark:text-[#E2E8F0] hover:bg-[#DCE2E8] dark:hover:bg-[#233642]'
+                                }`}
+                              >
+                                {ply}. {fr.san}
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (viewFrameIdx === null) return;
+                          const target = activeFrameIdx + 1;
+                          setViewFrameIdx(target >= maxFrame ? null : target);
+                        }}
+                        disabled={isViewingLatest}
+                        aria-label="Next move"
+                        className="duo-btn duo-btn-slate min-h-[38px] px-3 rounded-xl disabled:opacity-40 cursor-pointer disabled:cursor-default inline-flex items-center justify-center gap-1 text-xs font-display font-extrabold"
+                      >
+                        <span>Next</span>
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
 
             {/* Docked Primary Puzzle Control Bar Directly Below Chessboard */}
             <div className="w-full max-w-full box-border rounded-2xl bg-[#EAEFF4] dark:bg-[#0F191E] border-2 border-[#DCE2E8] dark:border-[#233642] p-1.5 pb-2.5 grid grid-cols-4 gap-1.5 shrink-0 shadow-inner">

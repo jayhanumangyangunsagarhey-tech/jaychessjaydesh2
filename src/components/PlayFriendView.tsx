@@ -3,6 +3,8 @@ import { Chess, PieceSymbol, Square } from 'chess.js';
 import {
   ArrowLeft,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Copy,
   Flag,
@@ -131,6 +133,7 @@ export const PlayFriendView: React.FC<PlayFriendViewProps> = ({
   const [liveWhiteMs, setLiveWhiteMs] = useState<number>(0);
   const [liveBlackMs, setLiveBlackMs] = useState<number>(0);
   const [manualFlip, setManualFlip] = useState(false);
+  const [viewPly, setViewPly] = useState<number | null>(null);
   const [chatDraft, setChatDraft] = useState('');
   const [sendingChat, setSendingChat] = useState(false);
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
@@ -241,6 +244,7 @@ export const PlayFriendView: React.FC<PlayFriendViewProps> = ({
     movingRef.current = false;
     pollInFlightRef.current = false;
     setResignConfirm(false);
+    setViewPly(null);
     setChatDraft('');
     setSeenChatCount(0);
     if (!initialGameId) {
@@ -251,6 +255,10 @@ export const PlayFriendView: React.FC<PlayFriendViewProps> = ({
     }
     void fetchGame(initialGameId, true);
   }, [initialGameId, userProfile?.uid, fetchGame]);
+
+  useEffect(() => {
+    setViewPly(null);
+  }, [game?.movesSan.length]);
 
   // Poll active / waiting games smoothly every 850ms (single-doc read on backend)
   useEffect(() => {
@@ -594,10 +602,37 @@ export const PlayFriendView: React.FC<PlayFriendViewProps> = ({
     }
   };
 
-  const captured = useMemo(
-    () => computeCapturedFromFen(game?.fen || new Chess().fen()),
-    [game?.fen]
-  );
+  const moveFrames = useMemo(() => {
+    const startFen = new Chess().fen();
+    const frames: Array<{ fen: string; lastMove: { from: Square; to: Square } | null }> = [
+      { fen: startFen, lastMove: null },
+    ];
+    const sim = new Chess();
+    for (const san of game?.movesSan ?? []) {
+      try {
+        const mv = sim.move(san);
+        if (mv) {
+          frames.push({ fen: sim.fen(), lastMove: { from: mv.from, to: mv.to } });
+        }
+      } catch {
+        break;
+      }
+    }
+    return frames;
+  }, [game?.movesSan]);
+
+  const maxPly = Math.max(0, moveFrames.length - 1);
+  const activePly = viewPly !== null ? Math.min(viewPly, maxPly) : maxPly;
+  const isViewingLive = viewPly === null || viewPly >= maxPly;
+  const displayFen =
+    isViewingLive && game ? game.fen : moveFrames[activePly]?.fen ?? game?.fen ?? new Chess().fen();
+  const displayLastMove = isViewingLive
+    ? game?.lastMove
+      ? { from: game.lastMove.from as Square, to: game.lastMove.to as Square }
+      : null
+    : moveFrames[activePly]?.lastMove ?? null;
+
+  const captured = useMemo(() => computeCapturedFromFen(displayFen), [displayFen]);
 
   const pairedMoves = useMemo(() => {
     const list = game?.movesSan ?? [];
@@ -1077,16 +1112,13 @@ export const PlayFriendView: React.FC<PlayFriendViewProps> = ({
             />
 
             <ChessBoard
-              fen={game.fen}
+              fen={displayFen}
               flipped={flipped}
               theme={boardTheme}
-              interactive={isMyTurn}
+              interactive={isMyTurn && isViewingLive}
+              autoCenterOnMount={true}
               allowedColor={game.yourColor ?? 'w'}
-              lastMove={
-                game.lastMove
-                  ? { from: game.lastMove.from as Square, to: game.lastMove.to as Square }
-                  : null
-              }
+              lastMove={displayLastMove}
               onMove={handleBoardMove}
             />
 
@@ -1097,6 +1129,40 @@ export const PlayFriendView: React.FC<PlayFriendViewProps> = ({
               capturedPieces={bottomColor === 'w' ? captured.whiteCaptured : captured.blackCaptured}
               clockText={clockStringForColor(bottomColor)}
             />
+
+            {/* Backward / Forward move navigation */}
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const target = Math.max(0, activePly - 1);
+                  setViewPly(target >= maxPly ? null : target);
+                }}
+                disabled={activePly <= 0}
+                aria-label="Previous move"
+                className="flex-1 min-h-[40px] px-3 rounded-2xl bg-[#FAF6ED] dark:bg-[#26221E] border border-[#D4C9B6] dark:border-[#3A332C] border-b-[3px] border-b-[#C7BA9F] dark:border-b-[#161310] text-xs font-display font-extrabold text-[#3D352B] dark:text-[#EFE9DD] disabled:opacity-40 inline-flex items-center justify-center gap-1 cursor-pointer disabled:cursor-default"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>Prev</span>
+              </button>
+              <span className="px-2.5 text-[11px] font-mono font-bold text-[#6D6356] dark:text-[#B4AA9A] tabular-nums shrink-0">
+                {activePly}/{maxPly}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (viewPly === null) return;
+                  const target = activePly + 1;
+                  setViewPly(target >= maxPly ? null : target);
+                }}
+                disabled={isViewingLive}
+                aria-label="Next move"
+                className="flex-1 min-h-[40px] px-3 rounded-2xl bg-[#FAF6ED] dark:bg-[#26221E] border border-[#D4C9B6] dark:border-[#3A332C] border-b-[3px] border-b-[#C7BA9F] dark:border-b-[#161310] text-xs font-display font-extrabold text-[#3D352B] dark:text-[#EFE9DD] disabled:opacity-40 inline-flex items-center justify-center gap-1 cursor-pointer disabled:cursor-default"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
 
             {/* Match Controls Directly Below Board (Clean Mobile & Desktop Ergonomics) */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -1278,16 +1344,46 @@ export const PlayFriendView: React.FC<PlayFriendViewProps> = ({
                 </div>
               ) : (
                 <div className="max-h-[210px] lg:max-h-[235px] overflow-y-auto space-y-1 pr-1">
-                  {pairedMoves.map((row) => (
-                    <div
-                      key={row.moveNumber}
-                      className="grid grid-cols-[42px_1fr_1fr] items-center px-2.5 py-1.5 rounded-lg odd:bg-[#EFE9DD]/70 dark:odd:bg-[#1E1B18]/60 text-xs sm:text-sm font-mono font-bold text-[#26211B] dark:text-[#EFE9DD] tabular-nums"
-                    >
-                      <span className="text-[#8C7F6D] dark:text-[#8E8575]">{row.moveNumber}.</span>
-                      <span>{row.white}</span>
-                      <span>{row.black || ''}</span>
-                    </div>
-                  ))}
+                  {pairedMoves.map((row) => {
+                    const wPly = row.moveNumber * 2 - 1;
+                    const bPly = row.moveNumber * 2;
+                    return (
+                      <div
+                        key={row.moveNumber}
+                        className="grid grid-cols-[42px_1fr_1fr] items-center px-2 py-1 rounded-lg odd:bg-[#EFE9DD]/70 dark:odd:bg-[#1E1B18]/60 text-xs sm:text-sm font-mono font-bold text-[#26211B] dark:text-[#EFE9DD] tabular-nums"
+                      >
+                        <span className="text-[#8C7F6D] dark:text-[#8E8575] pl-0.5">
+                          {row.moveNumber}.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setViewPly(wPly >= maxPly ? null : wPly)}
+                          className={`text-left px-2 py-0.5 rounded-md transition-colors cursor-pointer truncate ${
+                            activePly === wPly
+                              ? 'bg-[#059669]/20 text-[#047857] dark:text-[#34D399]'
+                              : 'hover:bg-[#E7DFCF] dark:hover:bg-[#312B25]'
+                          }`}
+                        >
+                          {row.white}
+                        </button>
+                        {row.black ? (
+                          <button
+                            type="button"
+                            onClick={() => setViewPly(bPly >= maxPly ? null : bPly)}
+                            className={`text-left px-2 py-0.5 rounded-md transition-colors cursor-pointer truncate ${
+                              activePly === bPly
+                                ? 'bg-[#059669]/20 text-[#047857] dark:text-[#34D399]'
+                                : 'hover:bg-[#E7DFCF] dark:hover:bg-[#312B25]'
+                            }`}
+                          >
+                            {row.black}
+                          </button>
+                        ) : (
+                          <span />
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>

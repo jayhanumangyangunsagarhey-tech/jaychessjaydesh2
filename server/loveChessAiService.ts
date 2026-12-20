@@ -661,7 +661,7 @@ export type NatashaManagerAction =
       type: 'set_news';
       title: string;
       summary: string;
-      category: 'Championships' | 'Tournaments' | 'Ratings & Policy' | 'Culture';
+      category: 'Championships' | 'Tournaments';
       active: boolean;
     }
   | { type: 'hide_news' }
@@ -710,8 +710,6 @@ export interface NatashaManagerResult {
 const ALLOWED_NEWS_CATEGORIES = new Set<string>([
   'Championships',
   'Tournaments',
-  'Ratings & Policy',
-  'Culture',
 ]);
 
 const ALLOWED_CHAT_ROOMS = new Set<string>([
@@ -763,7 +761,7 @@ function validateManagerActions(
       const rawCat = typeof obj.category === 'string' ? obj.category.trim() : 'Championships';
       const category = (
         ALLOWED_NEWS_CATEGORIES.has(rawCat) ? rawCat : 'Championships'
-      ) as 'Championships' | 'Tournaments' | 'Ratings & Policy' | 'Culture';
+      ) as 'Championships' | 'Tournaments';
       const active = obj.active !== false;
       if (title) {
         validated.push({ type: 'set_news', title, summary: summary || title, category, active });
@@ -832,7 +830,7 @@ const NATASHA_MANAGER_SCHEMA = {
           summary: { type: 'string' },
           category: {
             type: 'string',
-            enum: ['Championships', 'Tournaments', 'Ratings & Policy', 'Culture'],
+            enum: ['Championships', 'Tournaments'],
           },
           active: { type: 'boolean' },
           room: {
@@ -860,7 +858,7 @@ Your job is to translate the admin's plain-language fixing/management request in
 1. hide_puzzle: { type: "hide_puzzle", puzzleId: <integer> } — hides/removes a puzzle from the live Daily Puzzle Vault.
 2. restore_puzzle: { type: "restore_puzzle", puzzleId: <integer> } — brings a previously hidden puzzle back online.
 3. set_opening_music: { type: "set_opening_music", trackId: "<exact track id from catalog>" } — sets the default opening music track.
-4. set_news: { type: "set_news", title: "...", summary: "...", category: "Championships"|"Tournaments"|"Ratings & Policy"|"Culture", active: true } — publishes or updates the featured headline news story on LOVE CHESS.
+4. set_news: { type: "set_news", title: "...", summary: "...", category: "Championships"|"Tournaments", active: true } — publishes or updates the featured headline news story on LOVE CHESS.
 5. hide_news: { type: "hide_news" } — removes/hides the active featured news broadcast.
 6. post_chat_reply: { type: "post_chat_reply", room: "general"|"openings"|"tactics"|"endgames", message: "..." } — posts an official reply from Natasha (Manager) in the selected live community chat room.
 7. update_store_link: { type: "update_store_link", platform: "android"|"microsoft"|"macos", url: "https://..." } — updates or clears (empty string) a release download URL.

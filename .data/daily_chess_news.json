@@ -1,0 +1,142 @@
+[
+  {
+    "id": "latest-v2",
+    "dateKey": "2026-12-19",
+    "updatedAt": "2026-12-19T14:01:56.440Z",
+    "source": "live-daily",
+    "items": [
+      {
+        "id": "news-cr-1562607",
+        "title": "FIDE World Rapid Championship 2026",
+        "category": "Championships",
+        "summary": "Live Rapid pairings, standings, and round-by-round results from FIDE on Chess-Results.com (updated 1 Days ago).",
+        "imageUrl": "/news/world-championship-2026.webp",
+        "imageAlt": "FIDE World Rapid Championship 2026 tournament results",
+        "sourceName": "Chess-Results.com",
+        "sourceUrl": "https://chess-results.com/tnr1562607.aspx?lan=1",
+        "publishedAt": "2026-12-19T14:01:56.440Z"
+      },
+      {
+        "id": "news-cr-1562609",
+        "title": "FIDE World Blitz Championship 2026",
+        "category": "Championships",
+        "summary": "Live Blitz pairings, standings, and round-by-round results from FIDE on Chess-Results.com (updated 1 Days ago).",
+        "imageUrl": "/src/assets/images/news_super_rapid_1797670431456.jpg",
+        "imageAlt": "FIDE World Blitz Championship 2026 tournament results",
+        "sourceName": "Chess-Results.com",
+        "sourceUrl": "https://chess-results.com/tnr1562609.aspx?lan=1",
+        "publishedAt": "2026-12-19T13:46:56.440Z"
+      },
+      {
+        "id": "news-cr-1562611",
+        "title": "FIDE Women’s World Rapid Championships 2026",
+        "category": "Championships",
+        "summary": "Live Rapid pairings, standings, and round-by-round results from FIDE on Chess-Results.com (updated 2 Days 3 Hours ago).",
+        "imageUrl": "/news/world-championship-2026.webp",
+        "imageAlt": "FIDE Women’s World Rapid Championships 2026 tournament results",
+        "sourceName": "Chess-Results.com",
+        "sourceUrl": "https://chess-results.com/tnr1562611.aspx?lan=1",
+        "publishedAt": "2026-12-19T13:31:56.440Z"
+      },
+      {
+        "id": "rss-niemann-and-erdogmus-among-six-contenders-at-gas-0pgao",
+        "title": "Niemann and Erdogmus among six contenders at Gashimov Memorial",
+        "category": "Tournaments",
+        "summary": "The 12th edition of the Vugar Gashimov Memorial takes place on 19–21 December in Shusha, Azerbaijan. Six grandmasters, with an average age of 21, will compete in a combined rapid and blitz tournament. Hans Niemann heads the field in both rating lists, while…",
+        "imageUrl": "/src/assets/images/news_london_masters_1797670428293.jpg",
+        "imageAlt": "Niemann and Erdogmus among six contenders at Gashimov Memorial news photo",
+        "sourceName": "ChessBase",
+        "sourceUrl": "https://en.chessbase.com/post/gashimov-memorial-2026-preview",
+        "publishedAt": "2026-12-19T06:10:00.000Z"
+      },
+      {
+        "id": "rss-carlsen-punches-ticket-to-london-edges-out-abdus-vljxc",
+        "title": "Carlsen Punches Ticket To London, Edges Out Abdusattorov",
+        "category": "2500+ Elite",
+        "summary": "Chess.com coverage: Carlsen Punches Ticket To London, Edges Out Abdusattorov.",
+        "imageUrl": "/src/assets/images/news_elite_2700_1797670431642.jpg",
+        "imageAlt": "Carlsen Punches Ticket To London, Edges Out Abdusattorov news photo",
+        "sourceName": "Chess.com",
+        "sourceUrl": "https://news.google.com/rss/articles/CBMijgFBVV95cUxOTEJYN1lQa2dUcDlCaFBlS3pCNmczY0x0LTM2eU8wam1ZMGRuTXpKN2hrd1p3NUdOc3psZWJqSzV5LVNrSWFTSUROZ0g1RnU5cFZvVHpqSzkzaXdXOHhycEttVzFwc2VJYzVRZWRzSnBBVk1iQjRKSk1HRDAyQUxRd2l2X2t2SngtNThPcG1B?oc=5",
+        "publishedAt": "2026-12-19T03:47:00.000Z"
+      },
+      {
+        "id": "rss-nakamura-takes-5th-straight-3-0-thursday-usov-xi-i5h88",
+        "title": "Nakamura Takes 5th Straight 3 0 Thursday; Usov, Xiao Take Their 1st",
+        "category": "2500+ Elite",
+        "summary": "Chess.com coverage: Nakamura Takes 5th Straight 3 0 Thursday; Usov, Xiao Take Their 1st.",
+        "imageUrl": "/src/assets/images/news_elite_2700_1797670431642.jpg",
+        "imageAlt": "Nakamura Takes 5th Straight 3 0 Thursday; Usov, Xiao Take Their 1st news photo",
+        "sourceName": "Chess.com",
+        "sourceUrl": "https://news.google.com/rss/articles/CBMif0FVX3lxTE5FSzRueXNMRnJzRnpoT3UwUV9rMElzRHZucnVlNFdILU03U2ZZaFJFWEwyWm9kekxTN2lDU2I1RzhOY1JoOFBHTTZDOFRYSWRrWGlYSUhLX2c3X3Q4VEktTlF4cWVlZjZqRXFUdXVydnlkZFROcnlkdGRLcnlCVEE?oc=5",
+        "publishedAt": "2026-12-18T21:30:35.000Z"
+      },
+      {
+        "id": "rss-speed-chess-championship-live-carlsen-vs-abdusat-96ry0",
+        "title": "Speed Chess Championship live: Carlsen vs Abdusattorov",
+        "category": "2500+ Elite",
+        "summary": "ChessBase coverage: Speed Chess Championship live: Carlsen vs Abdusattorov.",
+        "imageUrl": "/news/rapid-blitz-istanbul-2026.webp",
+        "imageAlt": "Speed Chess Championship live: Carlsen vs Abdusattorov news photo",
+        "sourceName": "ChessBase",
+        "sourceUrl": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPamYyV3BoaTQ5SDZxeTdXWTRLWjFsTU5Ba3N3amJqd19MVURRMWR5eWpFRll6SVpwNnBiS3NTNUZxTzVnYWRTdTNlVXlUVmJ1QVl4bFNySGlLdFB4Qkx6Y1d6cURaN3hyc1JyUWd6QXJPSEVXWElJX0ZRaUFFQ2RTTlE1RnNNUWFlNEYw?oc=5",
+        "publishedAt": "2026-12-18T17:19:39.000Z"
+      },
+      {
+        "id": "rss-vote-for-the-2026-chess-com-awards-and-celebrate-6hq48",
+        "title": "Vote For The 2026 Chess.com Awards And Celebrate Another Great Year Of Chess",
+        "category": "2500+ Elite",
+        "summary": "Chess.com coverage: Vote For The 2026 Chess.com Awards And Celebrate Another Great Year Of Chess.",
+        "imageUrl": "/news/rapid-blitz-istanbul-2026.webp",
+        "imageAlt": "Vote For The 2026 Chess.com Awards And Celebrate Another Great Year Of Chess news photo",
+        "sourceName": "Chess.com",
+        "sourceUrl": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE5GOWZQM2dFLTdWaEFlb1l4QXM4WWVMcDkyeDU2TGtaaXB6NUFCYmJray11bUE0Z1pzc0NyOFlxS3F5ZEFLb3FmQmxEc3l6eUQtX2VQcjRZWjRHZHlNd3hHVXN1Xy1mcHdy?oc=5",
+        "publishedAt": "2026-12-18T16:04:11.000Z"
+      },
+      {
+        "id": "rss-how-did-gukesh-dommaraju-defeat-ding-liren-in-th-6al68",
+        "title": "How did Gukesh Dommaraju defeat Ding Liren in the 2024 World Chess Championship?",
+        "category": "2500+ Elite",
+        "summary": "Britannica coverage: How did Gukesh Dommaraju defeat Ding Liren in the 2024 World Chess Championship?.",
+        "imageUrl": "/src/assets/images/news_elite_2700_1797670431642.jpg",
+        "imageAlt": "How did Gukesh Dommaraju defeat Ding Liren in the 2024 World Chess Championship? news photo",
+        "sourceName": "Britannica",
+        "sourceUrl": "https://news.google.com/rss/articles/CBMitwFBVV95cUxQYjFheENacEJlN2VfTzRaSVFNRS1raVNyT0JNQVNhbl9QaTEtSC1qZXRUTk9UeVN5SHAzdFhiZzVfdnQzVnJ5WlA5N0FPaTM4TnBfVnRVRDVSV0dHN0xHYVVnenpTRGxXQ0xfbUlSUXFqamktZDlobXFSbG1FdDFBZU14ZTBuNm5Dd2xMajgwd1ZrdkxpN0VYVk5rV1gtcmZRMFNmOTZZWlY5Y2tSN0M3aUIySjI5ZFk?oc=5",
+        "publishedAt": "2026-12-18T15:58:38.000Z"
+      },
+      {
+        "id": "rss-speed-chess-championship-carlsen-sindarov-and-ab-476o0",
+        "title": "Speed Chess Championship: Carlsen, Sindarov and Abdusattorov advance",
+        "category": "2500+ Elite",
+        "summary": "The recently crowned world champion Javokhir Sindarov defeated Fabiano Caruana 13½–8½ in the Speed Chess Championship, winning all three segments of their match to set up a quarterfinal encounter with Alireza Firouzja. Magnus Carlsen also advanced with a 14…",
+        "imageUrl": "/src/assets/images/news_super_rapid_1797670431456.jpg",
+        "imageAlt": "Speed Chess Championship: Carlsen, Sindarov and Abdusattorov advance news photo",
+        "sourceName": "ChessBase",
+        "sourceUrl": "https://en.chessbase.com/post/speed-chess-ch-2026-round-of-16",
+        "publishedAt": "2026-12-18T15:00:00.000Z"
+      },
+      {
+        "id": "rss-d-gukesh-s-instagram-post-with-hungarian-chess-p-k5v2o",
+        "title": "D Gukesh’s Instagram post with Hungarian chess player Kata Karacsonyi swirls dating rumours",
+        "category": "2500+ Elite",
+        "summary": "Firstpost coverage: D Gukesh’s Instagram post with Hungarian chess player Kata Karacsonyi swirls dating rumours.",
+        "imageUrl": "/src/assets/images/news_super_rapid_1797670431456.jpg",
+        "imageAlt": "D Gukesh’s Instagram post with Hungarian chess player Kata Karacsonyi swirls dating rumours news photo",
+        "sourceName": "Firstpost",
+        "sourceUrl": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxPUHk4Rm1pM0J6bHZPUzhJNldtSndWUXdwOVVhb1hHcDlNeEhKSDk5RDdPUHBzZUFZb3F0Mkg3Z0JtdlA2YV9RRnF5eENkVlBrX3JuZVRHb0JtZjNBa1dtVUNfT3R3NmtqM1VPTnB0VlZ5MXhFU1RYaVhKS2Q0TVVlTGdpcklOSkVRUkRQTTVxVlJtakswQl9PRERtUmdnQURRQjlDUTlQc2RPV2huYzUtVGJ0N1BkeUtPdk5JV3hReEJibmxmSXZkaGhLcFpwN0hXV0g0ZGZ3MVJrUGfSAeABQVVfeXFMTk9IQkI5UV8zcll3OTU5Z0pWQUJha2k4b2pmZldQTmdhTk12RHRScl9QM2dRWlp5aUlfMEtKWG1zRWoxZzRFTjhBUkp1SWJnMDFCWEFmRi14R0c2ZU1kMHd3bFpLeXl5NE01dm15SjZpSE4xQnAxZmxBdHo4TXVwUnRyb2ROdkRac2xwbzNuZHJhTzJBMnNQUzRJTTBPZi1oVFR3Z2EtUDJuUlRNYzRJV01TTWZOYlByUWVXMFJwMXJMVnBSdHVERXMxNzlyOUw2cktmMjhIb3RVVDJFcnBfc3Q?oc=5",
+        "publishedAt": "2026-12-18T05:39:06.000Z"
+      },
+      {
+        "id": "rss-carlsen-abdusattorov-double-scores-of-movahed-ke-cno80",
+        "title": "Carlsen, Abdusattorov Double Scores Of Movahed, Keymer To Advance",
+        "category": "2500+ Elite",
+        "summary": "Chess.com coverage: Carlsen, Abdusattorov Double Scores Of Movahed, Keymer To Advance.",
+        "imageUrl": "/src/assets/images/news_super_rapid_1797670431456.jpg",
+        "imageAlt": "Carlsen, Abdusattorov Double Scores Of Movahed, Keymer To Advance news photo",
+        "sourceName": "Chess.com",
+        "sourceUrl": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNUko4ajhxY3NJMXd5LVpha3h4Umppb2ZjUjhQMGpMbVlEM24wUUpZTW9RT3VJYmRNYW9fWkNEeFRXWHM3Z1BUb2hBZzA4alNNMmRybW1sR01vc2x2dWs0anVjcGl5TDc4dFl0RFFyX1p4M3c5cEExaGJfVjBXT3kwQVFINGdjcW04SGRMaHlFYWVxZjBWVDJ4U2hwd0h4TW8tTXBN?oc=5",
+        "publishedAt": "2026-12-18T02:09:00.000Z"
+      }
+    ]
+  }
+]

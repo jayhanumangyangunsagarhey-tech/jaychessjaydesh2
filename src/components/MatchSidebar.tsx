@@ -269,13 +269,15 @@ interface MoveListPanelProps {
   moveCount: number;
   movePairs: MovePair[];
   isPersonalLocked: boolean;
+  currentPly?: number;
+  onSelectPly?: (ply: number) => void;
 }
 
 /**
- * Memoized move notation list — only updates when a new half-move is played.
+ * Memoized move notation list — only updates when a new half-move is played or selected ply changes.
  */
 export const MoveListPanel: React.FC<MoveListPanelProps> = React.memo(
-  ({ moveCount, movePairs, isPersonalLocked }) => (
+  ({ moveCount, movePairs, isPersonalLocked, currentPly, onSelectPly }) => (
     <div className="bg-[#F8FAFC] dark:bg-[#191C20] border border-[#E2E8F0] dark:border-[#2E3238] rounded-xl overflow-hidden">
       <div className="px-3 py-2 border-b border-[#E2E8F0] dark:border-[#2E3238] bg-white dark:bg-[#202327] flex items-center justify-between">
         <span className="text-[12px] font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -293,16 +295,52 @@ export const MoveListPanel: React.FC<MoveListPanelProps> = React.memo(
               : 'Make your first move on the board'}
           </div>
         ) : (
-          movePairs.map((pair) => (
-            <div
-              key={pair.num}
-              className="grid grid-cols-[40px_1fr_1fr] px-3 py-1.5 text-[12px] font-mono font-medium text-[#0F172A] dark:text-[#E2E8F0]"
-            >
-              <span className="text-[#64748B] dark:text-[#94A3B8] tabular-nums">{pair.num}.</span>
-              <span>{pair.w ?? ''}</span>
-              <span>{pair.b ?? ''}</span>
-            </div>
-          ))
+          movePairs.map((pair) => {
+            const wPly = pair.num * 2 - 1;
+            const bPly = pair.num * 2;
+            const wActive = currentPly === wPly;
+            const bActive = currentPly === bPly;
+            return (
+              <div
+                key={pair.num}
+                className="grid grid-cols-[40px_1fr_1fr] items-center px-2.5 py-1 text-[12px] font-mono font-medium text-[#0F172A] dark:text-[#E2E8F0]"
+              >
+                <span className="text-[#64748B] dark:text-[#94A3B8] tabular-nums pl-0.5">
+                  {pair.num}.
+                </span>
+                {pair.w ? (
+                  <button
+                    type="button"
+                    onClick={() => onSelectPly?.(wPly)}
+                    className={`text-left px-2 py-0.5 rounded-md transition-colors cursor-pointer truncate ${
+                      wActive
+                        ? 'bg-[#059669]/15 dark:bg-[#10B981]/25 text-[#047857] dark:text-[#34D399] font-bold'
+                        : 'hover:bg-[#E2E8F0]/70 dark:hover:bg-[#2A2E35]'
+                    }`}
+                  >
+                    {pair.w}
+                  </button>
+                ) : (
+                  <span />
+                )}
+                {pair.b ? (
+                  <button
+                    type="button"
+                    onClick={() => onSelectPly?.(bPly)}
+                    className={`text-left px-2 py-0.5 rounded-md transition-colors cursor-pointer truncate ${
+                      bActive
+                        ? 'bg-[#059669]/15 dark:bg-[#10B981]/25 text-[#047857] dark:text-[#34D399] font-bold'
+                        : 'hover:bg-[#E2E8F0]/70 dark:hover:bg-[#2A2E35]'
+                    }`}
+                  >
+                    {pair.b}
+                  </button>
+                ) : (
+                  <span />
+                )}
+              </div>
+            );
+          })
         )}
       </div>
     </div>
@@ -379,6 +417,8 @@ export interface MatchSidebarProps {
   botElo: number;
   moveCount: number;
   movePairs: MovePair[];
+  currentPly?: number;
+  onSelectPly?: (ply: number) => void;
   gameOverReason: string | null;
   onNewMatch: () => void;
   onSelectMode: (mode: OpponentMode) => void;
@@ -427,6 +467,8 @@ export const MatchSidebar: React.FC<MatchSidebarProps> = React.memo(
     botElo,
     moveCount,
     movePairs,
+    currentPly,
+    onSelectPly,
     gameOverReason,
     onNewMatch,
     onSelectMode,
@@ -790,6 +832,8 @@ export const MatchSidebar: React.FC<MatchSidebarProps> = React.memo(
           moveCount={moveCount}
           movePairs={movePairs}
           isPersonalLocked={isPersonalLocked}
+          currentPly={currentPly}
+          onSelectPly={onSelectPly}
         />
 
         {/* Footer Actions */}

@@ -115,6 +115,7 @@ export const TrainingOpeningLesson: React.FC<TrainingOpeningLessonProps> = ({
 
   // Redo challenge state
   const [redoPly, setRedoPly] = useState(0);
+  const [redoViewPly, setRedoViewPly] = useState<number | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [wrongMsg, setWrongMsg] = useState<string | null>(null);
   const [goodMsg, setGoodMsg] = useState<string | null>(null);
@@ -158,6 +159,7 @@ export const TrainingOpeningLesson: React.FC<TrainingOpeningLessonProps> = ({
     setWatchPly(0);
     setIsPlaying(true);
     setRedoPly(0);
+    setRedoViewPly(null);
     setShowHint(false);
     setWrongMsg(null);
     setGoodMsg(null);
@@ -197,6 +199,7 @@ export const TrainingOpeningLesson: React.FC<TrainingOpeningLessonProps> = ({
       oppTimerRef.current = window.setTimeout(() => {
         const target = fromPly + 1;
         setRedoPly(target);
+        setRedoViewPly(null);
         setRedoReplayNonce((n) => n + 1);
         setShowHint(false);
         setWrongMsg(null);
@@ -227,6 +230,7 @@ export const TrainingOpeningLesson: React.FC<TrainingOpeningLessonProps> = ({
     setIsPlaying(false);
     setPhase('redo');
     setRedoPly(0);
+    setRedoViewPly(null);
     setShowHint(false);
     setWrongMsg(null);
     setGoodMsg(null);
@@ -238,6 +242,7 @@ export const TrainingOpeningLesson: React.FC<TrainingOpeningLessonProps> = ({
     if (frames[1]?.color && frames[1].color !== lesson.playerColor) {
       oppTimerRef.current = window.setTimeout(() => {
         setRedoPly(1);
+        setRedoViewPly(null);
         setRedoReplayNonce((n) => n + 1);
         if (frames[1].san) {
           playChessSound(frames[1].san.includes('x') ? 'capture' : 'move');
@@ -253,6 +258,7 @@ export const TrainingOpeningLesson: React.FC<TrainingOpeningLessonProps> = ({
     }
     setPhase('watch');
     setWatchPly(0);
+    setRedoViewPly(null);
     setIsPlaying(true);
     setShowHint(false);
     setWrongMsg(null);
@@ -282,6 +288,7 @@ export const TrainingOpeningLesson: React.FC<TrainingOpeningLessonProps> = ({
         if (played.from === expected.from && played.to === expected.to) {
           const nextPly = redoPly + 1;
           setRedoPly(nextPly);
+          setRedoViewPly(null);
           setRedoReplayNonce((n) => n + 1);
           setShowHint(false);
           setWrongMsg(null);
@@ -332,11 +339,18 @@ export const TrainingOpeningLesson: React.FC<TrainingOpeningLessonProps> = ({
   );
 
   // Active display frame + arrows
-  const activeFrame = phase === 'watch' ? frames[watchPly] : frames[redoPly];
+  const activeDisplayPly =
+    phase === 'watch'
+      ? watchPly
+      : redoViewPly !== null
+        ? Math.min(redoViewPly, redoPly)
+        : redoPly;
+  const isViewingLatestRedo = redoViewPly === null || redoViewPly >= redoPly;
+  const activeFrame = frames[activeDisplayPly] ?? frames[0];
   const expectedNext = phase === 'redo' ? frames[redoPly + 1] : undefined;
 
   useEffect(() => {
-    const currentPly = phase === 'watch' ? watchPly : redoPly;
+    const currentPly = activeDisplayPly;
     const activeFen = activeFrame?.fen ?? frames[0]?.fen;
     if (!activeFen) return;
     const playedSans = frames
@@ -497,13 +511,16 @@ export const TrainingOpeningLesson: React.FC<TrainingOpeningLessonProps> = ({
                   flipped={lesson.playerColor === 'b'}
                   theme={boardTheme}
                   interactive={
-                    phase === 'redo' && expectedNext?.color === lesson.playerColor
+                    phase === 'redo' &&
+                    isViewingLatestRedo &&
+                    expectedNext?.color === lesson.playerColor
                   }
+                  autoCenterOnMount={true}
                   allowedColor={lesson.playerColor}
                   lastMove={lastMove}
                   arrows={boardArrows}
                   hintSquare={
-                    phase === 'redo' && showHint && expectedNext?.from
+                    phase === 'redo' && isViewingLatestRedo && showHint && expectedNext?.from
                       ? expectedNext.from
                       : null
                   }
@@ -512,6 +529,41 @@ export const TrainingOpeningLesson: React.FC<TrainingOpeningLessonProps> = ({
                 />
               </div>
             </div>
+
+            {phase !== 'watch' && (
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = Math.max(0, activeDisplayPly - 1);
+                    setRedoViewPly(target >= redoPly ? null : target);
+                  }}
+                  disabled={activeDisplayPly <= 0}
+                  aria-label="Previous move"
+                  className={`flex-1 min-h-[38px] px-3 inline-flex items-center justify-center gap-1 text-xs font-display font-extrabold text-[#1A1D19] dark:text-white disabled:opacity-40 disabled:cursor-default ${CLAY_BTN_SECONDARY}`}
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>Prev</span>
+                </button>
+                <span className="px-2.5 text-[11px] font-mono font-bold tabular-nums text-[#5A6058] dark:text-[#94A3B8] shrink-0">
+                  {activeDisplayPly}/{redoPly}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (redoViewPly === null) return;
+                    const target = activeDisplayPly + 1;
+                    setRedoViewPly(target >= redoPly ? null : target);
+                  }}
+                  disabled={isViewingLatestRedo}
+                  aria-label="Next move"
+                  className={`flex-1 min-h-[38px] px-3 inline-flex items-center justify-center gap-1 text-xs font-display font-extrabold text-[#1A1D19] dark:text-white disabled:opacity-40 disabled:cursor-default ${CLAY_BTN_SECONDARY}`}
+                >
+                  <span>Next</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Tactile Clay Video Playback Bar during Watch phase */}
@@ -816,6 +868,57 @@ export const TrainingOpeningLesson: React.FC<TrainingOpeningLessonProps> = ({
                   <span>Rewatch Demo</span>
                 </button>
               </div>
+
+              {redoPly > 0 && (
+                <div className={`${CLAY_WELL} p-3 space-y-2`}>
+                  <div className="flex items-center justify-between px-1 text-xs font-display font-bold text-[#5A6058] dark:text-[#94A3B8]">
+                    <span>Moves Played</span>
+                    <span className="font-mono tabular-nums">{redoPly} plies</span>
+                  </div>
+                  <div className="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+                    {movePairs
+                      .filter((pair) => pair.wIdx <= redoPly)
+                      .map((pair) => (
+                        <div
+                          key={pair.num}
+                          className="grid grid-cols-[32px_1fr_1fr] items-center gap-1.5 text-sm font-mono"
+                        >
+                          <span className="text-xs font-bold text-[#6E756B] dark:text-[#94A3B8] tabular-nums pl-1">
+                            {pair.num}.
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setRedoViewPly(pair.wIdx >= redoPly ? null : pair.wIdx)}
+                            className={`text-left px-2.5 py-1 rounded-[12px] transition-[transform,background-color,color] duration-150 cursor-pointer ${
+                              activeDisplayPly === pair.wIdx
+                                ? 'bg-gradient-to-b from-[#67DA0C] to-[#58CC02] border-b-[3px] border-[#3E9300] text-white font-bold shadow-xs'
+                                : 'bg-[#FAF8F2] dark:bg-[#23272E] border border-white/80 dark:border-[#32363F] border-b-[2px] border-b-[#D5D0C3] dark:border-b-[#121417] text-[#1A1D19] dark:text-[#E2E8F0] hover:bg-white dark:hover:bg-[#2B3039]'
+                            }`}
+                          >
+                            {pair.w}
+                          </button>
+                          {pair.b && pair.bIdx && pair.bIdx <= redoPly ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setRedoViewPly(pair.bIdx! >= redoPly ? null : pair.bIdx!)
+                              }
+                              className={`text-left px-2.5 py-1 rounded-[12px] transition-[transform,background-color,color] duration-150 cursor-pointer ${
+                                activeDisplayPly === pair.bIdx
+                                  ? 'bg-gradient-to-b from-[#67DA0C] to-[#58CC02] border-b-[3px] border-[#3E9300] text-white font-bold shadow-xs'
+                                  : 'bg-[#FAF8F2] dark:bg-[#23272E] border border-white/80 dark:border-[#32363F] border-b-[2px] border-b-[#D5D0C3] dark:border-b-[#121417] text-[#1A1D19] dark:text-[#E2E8F0] hover:bg-white dark:hover:bg-[#2B3039]'
+                              }`}
+                            >
+                              {pair.b}
+                            </button>
+                          ) : (
+                            <span />
+                          )}
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -865,6 +968,53 @@ export const TrainingOpeningLesson: React.FC<TrainingOpeningLessonProps> = ({
                   >
                     All Openings
                   </button>
+                </div>
+
+                <div className={`${CLAY_WELL} p-3 space-y-2`}>
+                  <div className="flex items-center justify-between px-1 text-xs font-display font-bold text-[#5A6058] dark:text-[#94A3B8]">
+                    <span>Moves Played</span>
+                    <span className="font-mono tabular-nums">{totalPlies} plies</span>
+                  </div>
+                  <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+                    {movePairs.map((pair) => (
+                      <div
+                        key={pair.num}
+                        className="grid grid-cols-[32px_1fr_1fr] items-center gap-1.5 text-sm font-mono"
+                      >
+                        <span className="text-xs font-bold text-[#6E756B] dark:text-[#94A3B8] tabular-nums pl-1">
+                          {pair.num}.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setRedoViewPly(pair.wIdx >= redoPly ? null : pair.wIdx)}
+                          className={`text-left px-2.5 py-1 rounded-[12px] transition-[transform,background-color,color] duration-150 cursor-pointer ${
+                            activeDisplayPly === pair.wIdx
+                              ? 'bg-gradient-to-b from-[#67DA0C] to-[#58CC02] border-b-[3px] border-[#3E9300] text-white font-bold shadow-xs'
+                              : 'bg-[#FAF8F2] dark:bg-[#23272E] border border-white/80 dark:border-[#32363F] border-b-[2px] border-b-[#D5D0C3] dark:border-b-[#121417] text-[#1A1D19] dark:text-[#E2E8F0] hover:bg-white dark:hover:bg-[#2B3039]'
+                          }`}
+                        >
+                          {pair.w}
+                        </button>
+                        {pair.b && pair.bIdx ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setRedoViewPly(pair.bIdx! >= redoPly ? null : pair.bIdx!)
+                            }
+                            className={`text-left px-2.5 py-1 rounded-[12px] transition-[transform,background-color,color] duration-150 cursor-pointer ${
+                              activeDisplayPly === pair.bIdx
+                                ? 'bg-gradient-to-b from-[#67DA0C] to-[#58CC02] border-b-[3px] border-[#3E9300] text-white font-bold shadow-xs'
+                                : 'bg-[#FAF8F2] dark:bg-[#23272E] border border-white/80 dark:border-[#32363F] border-b-[2px] border-b-[#D5D0C3] dark:border-b-[#121417] text-[#1A1D19] dark:text-[#E2E8F0] hover:bg-white dark:hover:bg-[#2B3039]'
+                            }`}
+                          >
+                            {pair.b}
+                          </button>
+                        ) : (
+                          <span />
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>

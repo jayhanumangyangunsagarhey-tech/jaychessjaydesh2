@@ -2,17 +2,13 @@ export type ChessNewsCategory =
   | '2500+ Elite'
   | 'Prodigies'
   | 'Championships'
-  | 'Tournaments'
-  | 'Ratings & Policy'
-  | 'Culture';
+  | 'Tournaments';
 
 export const CHESS_NEWS_CATEGORIES: ChessNewsCategory[] = [
   '2500+ Elite',
   'Prodigies',
   'Championships',
   'Tournaments',
-  'Ratings & Policy',
-  'Culture',
 ];
 
 export interface ChessNewsItem {
@@ -25,6 +21,18 @@ export interface ChessNewsItem {
   sourceName: string;
   sourceUrl: string;
   publishedAt: string;
+}
+
+export interface ChessResultsTournament {
+  id: string;
+  tnrId: string;
+  title: string;
+  url: string;
+  federation: string;
+  timeControl: 'St' | 'Rp' | 'Bz' | string;
+  timeControlLabel: string;
+  updatedAgo: string;
+  isFide: boolean;
 }
 
 const VALID_CATEGORY_SET = new Set<string>(CHESS_NEWS_CATEGORIES);
@@ -53,7 +61,7 @@ function isSafeLocalNewsImage(val: unknown): boolean {
 }
 
 /**
- * Validates the chess-news.json payload against the strict digest contract:
+ * Validates the chess-news.json / /api/news/daily payload against the digest contract:
  * - Array of 1..12 items (1 lead + up to 11 secondary)
  * - Unique IDs, valid categories, concise summary, safe URLs, valid ISO date
  */
@@ -69,9 +77,6 @@ export function validateChessNewsList(data: unknown): {
   if (data.length === 0) {
     return { valid: false, items: [], errors: ['Digest array must contain at least 1 story.'] };
   }
-  if (data.length > 12) {
-    errors.push(`Digest exceeds maximum of 12 stories (received ${data.length}).`);
-  }
 
   const seenIds = new Set<string>();
   const validItems: ChessNewsItem[] = [];
@@ -82,17 +87,19 @@ export function validateChessNewsList(data: unknown): {
       return;
     }
     const item = raw as Record<string, unknown>;
+    if (typeof item.category !== 'string' || !VALID_CATEGORY_SET.has(item.category)) {
+      // Skip legacy deprecated categories cleanly instead of failing the digest
+      return;
+    }
+
     if (!isNonEmptyString(item.id)) errors.push(`Item [${idx}] missing id.`);
     else if (seenIds.has(item.id)) errors.push(`Item [${idx}] duplicate id "${item.id}".`);
     else seenIds.add(item.id);
 
     if (!isNonEmptyString(item.title)) errors.push(`Item [${idx}] missing title.`);
-    if (typeof item.category !== 'string' || !VALID_CATEGORY_SET.has(item.category)) {
-      errors.push(`Item [${idx}] has invalid category "${String(item.category)}".`);
-    }
     if (!isNonEmptyString(item.summary)) errors.push(`Item [${idx}] missing summary.`);
     if (!isSafeLocalNewsImage(item.imageUrl)) {
-      errors.push(`Item [${idx}] imageUrl must be null or /news/<file>.webp.`);
+      errors.push(`Item [${idx}] imageUrl must be null or a valid image path.`);
     }
     if (!isNonEmptyString(item.imageAlt)) errors.push(`Item [${idx}] missing imageAlt.`);
     if (!isNonEmptyString(item.sourceName)) errors.push(`Item [${idx}] missing sourceName.`);
@@ -107,8 +114,6 @@ export function validateChessNewsList(data: unknown): {
     if (
       isNonEmptyString(item.id) &&
       isNonEmptyString(item.title) &&
-      typeof item.category === 'string' &&
-      VALID_CATEGORY_SET.has(item.category) &&
       isNonEmptyString(item.summary) &&
       isSafeLocalNewsImage(item.imageUrl) &&
       isNonEmptyString(item.imageAlt) &&
@@ -132,8 +137,8 @@ export function validateChessNewsList(data: unknown): {
   });
 
   return {
-    valid: errors.length === 0 && validItems.length > 0,
-    items: validItems,
+    valid: validItems.length > 0,
+    items: validItems.slice(0, 12),
     errors,
   };
 }

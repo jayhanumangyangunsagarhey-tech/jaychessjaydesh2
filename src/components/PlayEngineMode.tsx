@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, PieceSymbol, Square } from 'chess.js';
-import { ArrowLeft, Flag, Lock, Sparkles } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Flag, Lock, Sparkles } from 'lucide-react';
 import { BoardThemeId } from '../types/chess';
 import { stockfishEngine } from '../engine/stockfishService';
 import {
@@ -121,6 +121,7 @@ export const PlayEngineMode: React.FC<PlayEngineModeProps> = ({
   const [chess, setChess] = useState(() => new Chess());
   const [fen, setFen] = useState(() => new Chess().fen());
   const [lastMove, setLastMove] = useState<{ from: Square; to: Square } | null>(null);
+  const [viewPly, setViewPly] = useState<number | null>(null);
   const [replayNonce, setReplayNonce] = useState(0);
   const [isBotThinking, setIsBotThinking] = useState(false);
   const [gameStatus, setGameStatus] = useState<string>('Your move');
@@ -279,6 +280,7 @@ export const PlayEngineMode: React.FC<PlayEngineModeProps> = ({
     setChess(fresh);
     setFen(fresh.fen());
     setLastMove(null);
+    setViewPly(null);
     setGameOverReason(null);
     setIsBotThinking(false);
     setBotUsedBook(false);
@@ -398,6 +400,7 @@ export const PlayEngineMode: React.FC<PlayEngineModeProps> = ({
 
         setFen(currentChess.fen());
         setLastMove({ from: move.from, to: move.to });
+        setViewPly(null);
         setReplayNonce((n) => n + 1);
         setBotUsedBook(fromBook);
         setBotMoveReason(reason);
@@ -451,6 +454,7 @@ export const PlayEngineMode: React.FC<PlayEngineModeProps> = ({
 
       setFen(chess.fen());
       setLastMove({ from: move.from, to: move.to });
+      setViewPly(null);
       setReplayNonce((n) => n + 1);
 
       const ended = evaluateGameEnd(chess);
@@ -611,6 +615,49 @@ export const PlayEngineMode: React.FC<PlayEngineModeProps> = ({
   }, [gameOverReason, isPersonalLocked, playerColor, chess]);
 
   const historySans = useMemo(() => chess.history(), [chess, fen]);
+  const moveFrames = useMemo(() => {
+    const frames: Array<{ fen: string; lastMove: { from: Square; to: Square } | null }> = [
+      { fen: new Chess().fen(), lastMove: null },
+    ];
+    const sim = new Chess();
+    for (const m of chess.history({ verbose: true })) {
+      try {
+        const mv = sim.move({ from: m.from, to: m.to, promotion: m.promotion });
+        if (mv) {
+          frames.push({ fen: sim.fen(), lastMove: { from: mv.from, to: mv.to } });
+        }
+      } catch {
+        break;
+      }
+    }
+    return frames;
+  }, [chess, fen]);
+
+  const maxPly = Math.max(0, moveFrames.length - 1);
+  const activePly = viewPly !== null ? Math.min(viewPly, maxPly) : maxPly;
+  const isViewingLive = viewPly === null || viewPly >= maxPly;
+  const displayFrame = moveFrames[activePly] ?? { fen, lastMove };
+
+  const handleSelectPly = useCallback(
+    (ply: number) => {
+      const clamped = Math.max(0, Math.min(ply, maxPly));
+      setViewPly(clamped >= maxPly ? null : clamped);
+    },
+    [maxPly]
+  );
+
+  const handleStepBackward = useCallback(() => {
+    if (maxPly <= 0) return;
+    const target = Math.max(0, activePly - 1);
+    setViewPly(target >= maxPly ? null : target);
+  }, [activePly, maxPly]);
+
+  const handleStepForward = useCallback(() => {
+    if (viewPly === null) return;
+    const target = activePly + 1;
+    setViewPly(target >= maxPly ? null : target);
+  }, [activePly, maxPly, viewPly]);
+
   const movePairs = useMemo(() => {
     const pairs: Array<{ num: number; w?: string; b?: string }> = [];
     for (let i = 0; i < historySans.length; i += 2) {
@@ -695,7 +742,7 @@ export const PlayEngineMode: React.FC<PlayEngineModeProps> = ({
     (val: string) => {
       const nextElo = Number(val);
       setBotElo(nextElo);
-      startNewGame(playerColor, timeControlId, 'stockfish');
+      startNewGame(playerColor, timeControlId, 'stockfish', null, nextElo);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [playerColor, timeControlId]
@@ -793,12 +840,12 @@ export const PlayEngineMode: React.FC<PlayEngineModeProps> = ({
             />
 
             <ChessBoard
-              fen={fen}
+              fen={displayFrame.fen}
               flipped={flipped}
               theme={boardTheme}
-              interactive={!isBotThinking && !gameOverReason}
+              interactive={!isBotThinking && !gameOverReason && isViewingLive}
               allowedColor={playerColor}
-              lastMove={lastMove}
+              lastMove={displayFrame.lastMove}
               replayNonce={replayNonce}
               onMove={handlePlayerMove}
             />
@@ -821,6 +868,33 @@ export const PlayEngineMode: React.FC<PlayEngineModeProps> = ({
                   : undefined
               }
             />
+
+            {/* Backward / Forward move navigation */}
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <button
+                type="button"
+                onClick={handleStepBackward}
+                disabled={activePly <= 0}
+                aria-label="Previous move"
+                className="flex-1 min-h-[40px] px-3 rounded-2xl bg-[#FAF6ED] dark:bg-[#26221E] hover:bg-[#F2ECE0] dark:hover:bg-[#312B25] border border-[#DFD5C1] dark:border-[#3A332C] border-b-[3px] border-b-[#CEC3AD] dark:border-b-[#12100E] active:translate-y-[1px] text-xs font-display font-extrabold text-[#241E18] dark:text-[#F5EFE4] disabled:opacity-40 inline-flex items-center justify-center gap-1 cursor-pointer disabled:cursor-default transition-all"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>Prev</span>
+              </button>
+              <span className="px-2.5 text-[11px] font-mono font-bold text-[#6E6253] dark:text-[#B9B0A2] tabular-nums shrink-0">
+                {activePly}/{maxPly}
+              </span>
+              <button
+                type="button"
+                onClick={handleStepForward}
+                disabled={isViewingLive}
+                aria-label="Next move"
+                className="flex-1 min-h-[40px] px-3 rounded-2xl bg-[#FAF6ED] dark:bg-[#26221E] hover:bg-[#F2ECE0] dark:hover:bg-[#312B25] border border-[#DFD5C1] dark:border-[#3A332C] border-b-[3px] border-b-[#CEC3AD] dark:border-b-[#12100E] active:translate-y-[1px] text-xs font-display font-extrabold text-[#241E18] dark:text-[#F5EFE4] disabled:opacity-40 inline-flex items-center justify-center gap-1 cursor-pointer disabled:cursor-default transition-all"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
 
             {gameOverReason && (
               <div className="rounded-2xl bg-[#FAF6ED] dark:bg-[#26221E] border border-[#DFD5C1] dark:border-[#3A332C] border-b-[4px] border-b-[#CEC3AD] dark:border-b-[#12100E] px-3.5 py-2.5 text-center text-xs sm:text-sm font-display font-extrabold text-[#241E18] dark:text-[#F0C86B]">
@@ -856,6 +930,8 @@ export const PlayEngineMode: React.FC<PlayEngineModeProps> = ({
               moveCount={historySans.length}
               movePairs={movePairs}
               isPersonalLocked={false}
+              currentPly={activePly}
+              onSelectPly={handleSelectPly}
             />
           </div>
         </div>
@@ -887,12 +963,13 @@ export const PlayEngineMode: React.FC<PlayEngineModeProps> = ({
 
         <div className="relative">
           <ChessBoard
-            fen={fen}
+            fen={displayFrame.fen}
             flipped={flipped}
             theme={boardTheme}
-            interactive={!isPersonalLocked && !isBotThinking && !gameOverReason}
+            interactive={!isPersonalLocked && !isBotThinking && !gameOverReason && isViewingLive}
+            autoCenterOnMount={!isPersonalLocked}
             allowedColor={playerColor}
-            lastMove={lastMove}
+            lastMove={displayFrame.lastMove}
             replayNonce={replayNonce}
             onMove={handlePlayerMove}
           />
@@ -932,6 +1009,61 @@ export const PlayEngineMode: React.FC<PlayEngineModeProps> = ({
               : undefined
           }
         />
+
+        {/* Backward / Forward move navigation */}
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          <button
+            type="button"
+            onClick={handleStepBackward}
+            disabled={activePly <= 0}
+            aria-label="Previous move"
+            className="flex-1 min-h-[40px] px-3 rounded-2xl bg-[#FAF6ED] dark:bg-[#26221E] hover:bg-[#F2ECE0] dark:hover:bg-[#312B25] border border-[#DFD5C1] dark:border-[#3A332C] border-b-[3px] border-b-[#CEC3AD] dark:border-b-[#12100E] active:translate-y-[1px] text-xs font-display font-extrabold text-[#241E18] dark:text-[#F5EFE4] disabled:opacity-40 inline-flex items-center justify-center gap-1 cursor-pointer disabled:cursor-default transition-all"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span>Prev</span>
+          </button>
+          <span className="px-2.5 text-[11px] font-mono font-bold text-[#6E6253] dark:text-[#B9B0A2] tabular-nums shrink-0">
+            {activePly}/{maxPly}
+          </span>
+          <button
+            type="button"
+            onClick={handleStepForward}
+            disabled={isViewingLive}
+            aria-label="Next move"
+            className="flex-1 min-h-[40px] px-3 rounded-2xl bg-[#FAF6ED] dark:bg-[#26221E] hover:bg-[#F2ECE0] dark:hover:bg-[#312B25] border border-[#DFD5C1] dark:border-[#3A332C] border-b-[3px] border-b-[#CEC3AD] dark:border-b-[#12100E] active:translate-y-[1px] text-xs font-display font-extrabold text-[#241E18] dark:text-[#F5EFE4] disabled:opacity-40 inline-flex items-center justify-center gap-1 cursor-pointer disabled:cursor-default transition-all"
+          >
+            <span>Next</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        {gameOverReason && (
+          <div className="rounded-2xl bg-[#FAF6ED] dark:bg-[#26221E] border border-[#DFD5C1] dark:border-[#3A332C] border-b-[4px] border-b-[#CEC3AD] dark:border-b-[#12100E] px-3.5 py-2.5 text-center text-xs sm:text-sm font-display font-extrabold text-[#241E18] dark:text-[#F0C86B]">
+            {gameOverReason}
+          </div>
+        )}
+
+        {/* Resign & Ask Coach to Review directly below the chessboard in bot matches */}
+        <div className="grid grid-cols-[minmax(96px,34%)_1fr] sm:grid-cols-2 gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={handleResign}
+            disabled={Boolean(gameOverReason) || isPersonalLocked}
+            className="min-h-[44px] px-2.5 sm:px-3 rounded-2xl bg-[#FAF6ED] dark:bg-[#26221E] hover:bg-[#FEE2E2] dark:hover:bg-[#3A1E1E] border border-[#DFD5C1] dark:border-[#3A332C] border-b-[4px] border-b-[#CEC3AD] dark:border-b-[#12100E] active:translate-y-[2px] text-xs sm:text-sm font-display font-extrabold text-[#B91C1C] dark:text-[#FCA5A5] disabled:opacity-45 inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-default transition-all whitespace-nowrap"
+          >
+            <Flag className="w-4 h-4 shrink-0" />
+            <span>Resign</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleReviewClick}
+            disabled={historySans.length === 0}
+            className="min-h-[44px] px-2.5 sm:px-3 rounded-2xl bg-[#E8BE5E] hover:bg-[#F0C86B] border border-[#FCE19C] border-b-[4px] border-b-[#B58927] active:translate-y-[2px] text-[#281D06] disabled:opacity-45 text-xs sm:text-sm font-display font-black inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-default transition-all whitespace-nowrap"
+          >
+            <Sparkles className="w-4 h-4 shrink-0" />
+            <span className="truncate">Ask Coach to Review</span>
+          </button>
+        </div>
 
         {/* Play As & Time Control directly below the board */}
         <div className="bg-white dark:bg-[#1B2B34] border-2 border-[#DCE2E8] dark:border-[#2A3E4A] border-b-4 rounded-2xl p-3.5 shadow-sm grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -1005,6 +1137,8 @@ export const PlayEngineMode: React.FC<PlayEngineModeProps> = ({
         botElo={botElo}
         moveCount={historySans.length}
         movePairs={movePairs}
+        currentPly={activePly}
+        onSelectPly={handleSelectPly}
         gameOverReason={gameOverReason}
         onNewMatch={handleNewMatchClick}
         onSelectMode={handleSelectMode}

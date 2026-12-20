@@ -623,6 +623,10 @@ export const TrainToolsView: React.FC<TrainToolsViewProps> = ({
   // === FEN Analyzer state ===
   const [fenInput, setFenInput] = useState<string>(FEN_PRESETS[1].fen);
   const [boardFen, setBoardFen] = useState<string>(FEN_PRESETS[1].fen);
+  const [fenFrames, setFenFrames] = useState<
+    Array<{ fen: string; lastMove: { from: Square; to: Square } | null; san: string }>
+  >(() => [{ fen: FEN_PRESETS[1].fen, lastMove: null, san: '' }]);
+  const [fenFrameIdx, setFenFrameIdx] = useState<number>(0);
   const [fenError, setFenError] = useState<string | null>(null);
   const [fenFlipped, setFenFlipped] = useState(false);
   const [fenEval, setFenEval] = useState<EngineEvaluation | null>(null);
@@ -674,11 +678,24 @@ export const TrainToolsView: React.FC<TrainToolsViewProps> = ({
     setFenInput(raw);
     try {
       const c = new Chess(raw.trim());
-      setBoardFen(c.fen());
+      const normalized = c.fen();
+      setBoardFen(normalized);
+      setFenFrames([{ fen: normalized, lastMove: null, san: '' }]);
+      setFenFrameIdx(0);
       setFenError(null);
     } catch {
       setFenError('Invalid FEN string — make sure all 8 ranks and turn indicator are included.');
     }
+  };
+
+  const selectFenFrameIdx = (idx: number) => {
+    const clamped = Math.max(0, Math.min(fenFrames.length - 1, idx));
+    const frame = fenFrames[clamped];
+    if (!frame) return;
+    setFenFrameIdx(clamped);
+    setBoardFen(frame.fen);
+    setFenInput(frame.fen);
+    setFenError(null);
   };
 
   const handleFenBoardMove = ({
@@ -696,6 +713,12 @@ export const TrainToolsView: React.FC<TrainToolsViewProps> = ({
       if (!m) return false;
       playChessSound(m.captured ? 'capture' : 'move');
       const next = c.fen();
+      const nextFrames = [
+        ...fenFrames.slice(0, fenFrameIdx + 1),
+        { fen: next, lastMove: { from: m.from, to: m.to }, san: m.san },
+      ];
+      setFenFrames(nextFrames);
+      setFenFrameIdx(nextFrames.length - 1);
       setBoardFen(next);
       setFenInput(next);
       setFenError(null);
@@ -785,24 +808,79 @@ export const TrainToolsView: React.FC<TrainToolsViewProps> = ({
 
       {activeTool === 'fen' && (
         <div className="max-w-[1440px] mx-auto w-full grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_330px] xl:grid-cols-[minmax(0,1fr)_360px] gap-3 lg:gap-5 items-start">
-          <div className="flex items-stretch gap-2 w-full max-w-[min(96vw,720px)] lg:w-[min(calc(100dvh-150px),100%,720px)] lg:max-w-full lg:min-w-[400px] mx-auto">
-            <div className="py-2 flex">
-              <EvalBar
-                cp={fenEval?.cp ?? 0}
-                mate={fenEval?.mate ?? null}
-                flipped={fenFlipped}
-              />
+          <div className="w-full max-w-[min(96vw,720px)] lg:w-[min(calc(100dvh-150px),100%,720px)] lg:max-w-full lg:min-w-[400px] mx-auto space-y-2.5">
+            <div className="flex items-stretch gap-2">
+              <div className="py-2 flex">
+                <EvalBar
+                  cp={fenEval?.cp ?? 0}
+                  mate={fenEval?.mate ?? null}
+                  flipped={fenFlipped}
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <ChessBoard
+                  fen={boardFen}
+                  flipped={fenFlipped}
+                  theme={boardTheme}
+                  interactive={true}
+                  allowedColor="both"
+                  lastMove={fenFrames[fenFrameIdx]?.lastMove ?? null}
+                  arrows={fenArrows}
+                  onMove={handleFenBoardMove}
+                />
+              </div>
             </div>
-            <div className="flex-1 min-w-0">
-              <ChessBoard
-                fen={boardFen}
-                flipped={fenFlipped}
-                theme={boardTheme}
-                interactive={true}
-                allowedColor="both"
-                arrows={fenArrows}
-                onMove={handleFenBoardMove}
-              />
+
+            {/* Backward / Forward + Clickable Moves Strip for FEN Analyzer */}
+            <div className="duo-card p-2 flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => selectFenFrameIdx(fenFrameIdx - 1)}
+                disabled={fenFrameIdx <= 0}
+                aria-label="Previous move"
+                className="duo-btn duo-btn-slate min-h-[38px] px-3 rounded-xl disabled:opacity-40 cursor-pointer disabled:cursor-default inline-flex items-center gap-1 text-xs font-display font-extrabold"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>Prev</span>
+              </button>
+
+              <div className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar px-1">
+                {fenFrames.length <= 1 ? (
+                  <span className="text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8] mx-auto">
+                    Moves played on board appear here
+                  </span>
+                ) : (
+                  fenFrames.slice(1).map((fr, idx) => {
+                    const frameIdx = idx + 1;
+                    const active = fenFrameIdx === frameIdx;
+                    return (
+                      <button
+                        key={`${frameIdx}-${fr.san}`}
+                        type="button"
+                        onClick={() => selectFenFrameIdx(frameIdx)}
+                        className={`px-2 py-1 rounded-lg text-[11px] font-mono font-bold shrink-0 cursor-pointer transition-colors ${
+                          active
+                            ? 'bg-[#1CB0F6] text-white'
+                            : 'bg-[#F4F6F8] dark:bg-[#131F24] text-[#1E293B] dark:text-[#E2E8F0] hover:bg-[#E2E8F0] dark:hover:bg-[#233642]'
+                        }`}
+                      >
+                        {frameIdx}. {fr.san}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => selectFenFrameIdx(fenFrameIdx + 1)}
+                disabled={fenFrameIdx >= fenFrames.length - 1}
+                aria-label="Next move"
+                className="duo-btn duo-btn-slate min-h-[38px] px-3 rounded-xl disabled:opacity-40 cursor-pointer disabled:cursor-default inline-flex items-center gap-1 text-xs font-display font-extrabold"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
           </div>
 

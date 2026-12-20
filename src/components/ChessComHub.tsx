@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Chess, Square } from 'chess.js';
 import {
-  Award,
   CheckCircle2,
   ChevronRight,
   Clock,
@@ -22,8 +21,6 @@ import {
   Sun,
   Swords,
   Timer,
-  Trophy,
-  Users,
   Volume2,
   VolumeX,
   Zap,
@@ -70,6 +67,11 @@ import { ScrollableDropdown } from './ScrollableDropdown';
 import { CoachMarkMascot, CoachMarkMood, playCoachScheduleSound } from './CoachMarkMascot';
 import { CoachScheduleInteractiveModal, ScheduleModalLesson } from './CoachScheduleInteractiveModal';
 import { is2026RecapAvailable, YearRecap2026StoryModal } from './YearRecap2026StoryModal';
+import coachMarkAvatarImg from '../assets/images/coach_mark_avatar_1797335697439.jpg';
+import studyProfileBannerImg from '../assets/images/study_profile_banner_1797687753880.jpg';
+import clayCoachDebriefImg from '../assets/images/clay_coach_debrief_1797687753485.jpg';
+import clayClockRapidImg from '../assets/images/clay_clock_rapid_1797687753475.jpg';
+import clayTrophyShieldImg from '../assets/images/clay_trophy_shield_1797687756296.jpg';
 
 interface ChessComHubProps {
   connectedUsername: string;
@@ -82,10 +84,17 @@ interface ChessComHubProps {
 }
 
 const FEATURED_PLAYERS = ['Hikaru', 'MagnusCarlsen', 'GothamChess', 'DanielNaroditsky'];
-const COACH_MARK_AVATAR = '/src/assets/images/coach_mark_avatar_1797335697439.jpg';
+const COACH_MARK_AVATAR = coachMarkAvatarImg;
 const PHASES: GamePhase[] = ['Opening', 'Middlegame', 'Endgame'];
 const STUDY_CACHE_STORAGE_KEY = 'love_chess_profile_study_cache_v1';
 const STUDY_CACHE_TTL_MS = 6 * 3600_000;
+
+const CLAY_PANEL_CLASS =
+  'bg-[#FAF8F2] dark:bg-[#23272C] rounded-[26px] border border-white/90 dark:border-[#353A41] border-b-[5px] border-b-[#DED7C8] dark:border-b-[#14171A] shadow-[0_14px_30px_-14px_rgba(20,38,74,0.28)] dark:shadow-[0_12px_26px_-12px_rgba(0,0,0,0.52)]';
+const CLAY_CARD_CLASS =
+  'bg-white dark:bg-[#1A1D21] rounded-[20px] border border-[#EAE4D6] dark:border-[#31363D] border-b-[4px] border-b-[#DCD5C6] dark:border-b-[#111316] shadow-[0_8px_18px_-10px_rgba(20,38,74,0.2)] dark:shadow-[0_8px_18px_-10px_rgba(0,0,0,0.45)]';
+const CLAY_MEDALLION_CLASS =
+  'bg-white rounded-[15px] p-1.5 border border-[#E7E1D3] dark:border-[#3E444C] border-b-[3px] border-b-[#D5CEC0] dark:border-b-[#181B1F] shadow-[inset_0_2px_0_rgba(255,255,255,0.95),0_4px_10px_-4px_rgba(20,38,74,0.22)] flex items-center justify-center shrink-0 overflow-hidden';
 
 interface CachedPlayerBundle {
   usernameKey: string;
@@ -784,6 +793,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
     icon: React.ComponentType<{ className?: string }>;
     iconColor: string;
     strokeColor: string;
+    clayIcon: string;
   }> = [
     {
       key: 'daily',
@@ -792,6 +802,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
       icon: Sun,
       iconColor: 'text-[#FFA62B]',
       strokeColor: '#73A6F5',
+      clayIcon: '/icons/rail/openings.webp',
     },
     {
       key: 'blitz',
@@ -800,6 +811,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
       icon: Zap,
       iconColor: 'text-[#FFC800]',
       strokeColor: '#73A6F5',
+      clayIcon: '/icons/rail/rush.webp',
     },
     {
       key: 'bullet',
@@ -808,6 +820,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
       icon: Rocket,
       iconColor: 'text-[#F59E0B]',
       strokeColor: '#73A6F5',
+      clayIcon: '/icons/rail/training.webp',
     },
     {
       key: 'rapid',
@@ -816,6 +829,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
       icon: Timer,
       iconColor: 'text-[#58CC02]',
       strokeColor: '#69C63C',
+      clayIcon: clayClockRapidImg,
     },
   ];
 
@@ -1031,9 +1045,57 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
   };
 
   return (
-    <div className="max-w-[1340px] mx-auto w-full px-3 sm:px-6 py-4 space-y-5 overflow-x-clip">
-      {/* Clay Search Header with Chess.com / Lichess Switcher */}
-      <div className="bg-white dark:bg-[#282b2e] rounded-[26px] dark:rounded-[20px] p-4 sm:p-5 border border-white/85 dark:border-[#36393d] shadow-[0_14px_30px_-14px_rgba(20,38,74,0.28)] dark:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.48)] flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+    <div className="max-w-[1340px] mx-auto w-full px-3 sm:px-6 py-4 sm:py-5 space-y-5 overflow-x-clip">
+      {/* Tactile Clay Studio Search & Platform Workbench */}
+      <div className={`${CLAY_PANEL_CLASS} p-4 sm:p-5 space-y-3.5`}>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className={`${CLAY_MEDALLION_CLASS} w-12 h-12 sm:w-13 sm:h-13`}>
+              <img
+                src="/icons/rail/profile.webp"
+                alt=""
+                className="w-full h-full object-contain select-none"
+                draggable={false}
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[11px] font-label font-extrabold tracking-wide text-[#1D5EC9] dark:text-[#7AB3FF]">
+                Player Study Studio
+              </div>
+              <h2 className="text-base sm:text-lg font-display font-extrabold text-[#1E2E4A] dark:text-[#F8FAFC] leading-tight truncate">
+                Sync Any Chess.com or Lichess Profile
+              </h2>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
+            <span className="font-label font-bold">Featured:</span>
+            {sourcePlatform === 'lichess'
+              ? ['DrNykterstein', 'nihalsarin2004', 'FairChess_on_YouTube'].map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => void loadPlayer(name, true, true, 'lichess')}
+                    disabled={cooldownSec > 0}
+                    className="font-display font-extrabold text-[#6D42E6] dark:text-[#B49EFF] hover:underline cursor-pointer disabled:opacity-50"
+                  >
+                    {name}
+                  </button>
+                ))
+              : FEATURED_PLAYERS.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => void loadPlayer(name, true, true, 'chesscom')}
+                    disabled={cooldownSec > 0}
+                    className="font-display font-extrabold text-[#1D5EC9] dark:text-[#7AB3FF] hover:underline cursor-pointer disabled:opacity-50"
+                  >
+                    {name}
+                  </button>
+                ))}
+          </div>
+        </div>
+
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -1041,13 +1103,13 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
           }}
           className="flex flex-col sm:flex-row gap-2.5 flex-1 min-w-0"
         >
-          <div className="grid grid-cols-2 sm:inline-flex rounded-[14px] bg-[#EFECE4] dark:bg-[#1C1F23] p-1 border border-[#E2DDD0] dark:border-[#36393d] shrink-0">
+          <div className="grid grid-cols-2 sm:inline-flex rounded-[15px] bg-[#ECE7DA] dark:bg-[#171A1D] p-1 border border-[#DDD6C7] dark:border-[#32373E] shrink-0">
             <button
               type="button"
               onClick={() => setSourcePlatform('chesscom')}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-display font-extrabold cursor-pointer transition-all whitespace-nowrap ${
+              className={`min-h-[40px] px-4 py-1.5 rounded-[11px] text-xs font-display font-extrabold cursor-pointer transition-all whitespace-nowrap ${
                 sourcePlatform === 'chesscom'
-                  ? 'bg-white dark:bg-[#2F343A] text-[#1E2E4A] dark:text-white shadow-[0_2px_6px_-2px_rgba(20,38,74,0.22)]'
+                  ? 'bg-white dark:bg-[#2F343A] text-[#1E2E4A] dark:text-white shadow-[0_3px_8px_-3px_rgba(20,38,74,0.24)] border-b-2 border-b-[#DCD5C6] dark:border-b-[#191C20]'
                   : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#1E2E4A] dark:hover:text-white'
               }`}
             >
@@ -1056,9 +1118,9 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
             <button
               type="button"
               onClick={() => setSourcePlatform('lichess')}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-display font-extrabold cursor-pointer transition-all whitespace-nowrap ${
+              className={`min-h-[40px] px-4 py-1.5 rounded-[11px] text-xs font-display font-extrabold cursor-pointer transition-all whitespace-nowrap ${
                 sourcePlatform === 'lichess'
-                  ? 'bg-white dark:bg-[#2F343A] text-[#5B2DD6] dark:text-[#C4B5FD] shadow-[0_2px_6px_-2px_rgba(20,38,74,0.22)]'
+                  ? 'bg-white dark:bg-[#2F343A] text-[#5B2DD6] dark:text-[#C4B5FD] shadow-[0_3px_8px_-3px_rgba(20,38,74,0.24)] border-b-2 border-b-[#DCD5C6] dark:border-b-[#191C20]'
                   : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#1E2E4A] dark:hover:text-white'
               }`}
             >
@@ -1076,16 +1138,16 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                   ? 'Search any Lichess player...'
                   : 'Search any Chess.com player...'
               }
-              className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-[14px] bg-[#F7F5EE] dark:bg-[#1C1F23] border border-[#E2DDD0] dark:border-[#36393d] text-sm font-semibold text-[#1E2E4A] dark:text-white placeholder:text-[#7C8696] focus:outline-none focus:ring-2 focus:ring-[#1D5EC9]/35"
+              className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-[15px] bg-white dark:bg-[#181B1F] border border-[#DDD6C7] dark:border-[#343940] text-sm font-semibold text-[#1E2E4A] dark:text-white placeholder:text-[#7C8696] focus:outline-none focus:ring-2 focus:ring-[#1D5EC9]/35 shadow-inner"
             />
           </div>
           <button
             type="submit"
             disabled={loadingProfile || cooldownSec > 0}
-            className={`min-h-[44px] px-5 py-2.5 rounded-xl text-white text-sm font-display font-bold transition-transform active:translate-y-[1px] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 ${
+            className={`min-h-[44px] px-5 py-2.5 rounded-[15px] text-white text-sm font-display font-extrabold transition-transform active:translate-y-[2px] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 ${
               sourcePlatform === 'lichess'
-                ? 'bg-[#6D42E6] hover:bg-[#5B33CC] shadow-[0_3px_0_#43229E]'
-                : 'bg-[#1D5EC9] hover:bg-[#174DA8] shadow-[0_3px_0_#10377B]'
+                ? 'bg-[#6D42E6] hover:bg-[#5B33CC] border-b-[4px] border-b-[#43229E]'
+                : 'bg-[#1D5EC9] hover:bg-[#174DA8] border-b-[4px] border-b-[#10377B]'
             }`}
           >
             {cooldownSec > 0
@@ -1095,33 +1157,6 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                 : 'Study Profile'}
           </button>
         </form>
-
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-[#64748B] dark:text-[#94A3B8] px-0.5">
-          <span className="font-display font-bold">Quick:</span>
-          {sourcePlatform === 'lichess'
-            ? ['DrNykterstein', 'nihalsarin2004', 'FairChess_on_YouTube'].map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  onClick={() => void loadPlayer(name, true, true, 'lichess')}
-                  disabled={cooldownSec > 0}
-                  className="font-display font-extrabold text-[#6D42E6] dark:text-[#B49EFF] hover:underline cursor-pointer disabled:opacity-50"
-                >
-                  {name}
-                </button>
-              ))
-            : FEATURED_PLAYERS.map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  onClick={() => void loadPlayer(name, true, true, 'chesscom')}
-                  disabled={cooldownSec > 0}
-                  className="font-display font-extrabold text-[#1D5EC9] dark:text-[#7AB3FF] hover:underline cursor-pointer disabled:opacity-50"
-                >
-                  {name}
-                </button>
-              ))}
-        </div>
       </div>
 
       {cooldownSec > 0 && (
@@ -1139,36 +1174,60 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
         </div>
       )}
 
-      {/* Clay Player Profile Identity Card + Sub-tabs */}
+      {/* Flagship Clay Diorama Player Profile Card + Sidebar-Matched Sub-Tabs */}
       {profile && (
-        <div className="bg-white dark:bg-[#282b2e] rounded-[26px] dark:rounded-[20px] border border-white/85 dark:border-[#36393d] shadow-[0_14px_30px_-14px_rgba(20,38,74,0.32)] dark:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.48)] overflow-hidden">
-          <div className="p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
-            <div className="flex items-start gap-3.5 sm:gap-5 min-w-0">
-              {/* Uncropped Profile Avatar Container */}
+        <div className={`${CLAY_PANEL_CLASS} overflow-hidden`}>
+          {/* Tactile 3D Clay Diorama Studio Banner */}
+          <div className="relative h-24 sm:h-32 w-full overflow-hidden bg-[#5D75A4]">
+            <img
+              src={studyProfileBannerImg}
+              alt=""
+              className="w-full h-full object-cover object-center scale-[1.02]"
+              draggable={false}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-[#192844]/70 via-[#192844]/20 to-transparent"
+            />
+            <div className="absolute top-3 right-3 sm:top-4 sm:right-5 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/92 dark:bg-[#1E2226]/92 backdrop-blur-xs border border-white/80 dark:border-[#3A3F47] shadow-sm">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  isOnlineNow ? 'bg-[#2E9E44]' : 'bg-[#94A3B8]'
+                }`}
+              />
+              <span className="text-[11px] font-label font-extrabold text-[#1E2E4A] dark:text-[#F8FAFC]">
+                {sourcePlatform === 'lichess' ? 'Lichess.org' : 'Chess.com'} · {formatTimeAgo(profile.last_online)}
+              </span>
+            </div>
+          </div>
+
+          <div className="px-4 sm:px-6 pb-4 sm:pb-5 -mt-9 sm:-mt-11 relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-5">
+            <div className="flex items-end gap-3.5 sm:gap-5 min-w-0">
+              {/* Uncropped Tactile Avatar Medallion */}
               <div className="relative shrink-0">
                 <PlayerAvatar
                   src={profile.avatar}
                   username={profile.username}
                   alt={profile.username}
-                  sizeClass="w-[74px] h-[74px] sm:w-[98px] sm:h-[98px]"
-                  roundedClass="rounded-[20px]"
-                  borderClass="border border-[#E5E2D9] dark:border-[#3A4048]"
+                  sizeClass="w-[78px] h-[78px] sm:w-[104px] sm:h-[104px]"
+                  roundedClass="rounded-[22px]"
+                  borderClass="border-[3px] border-white dark:border-[#23272C]"
                   fit="contain"
                   padded
-                  className="shadow-[0_10px_20px_-10px_rgba(20,38,74,0.28)] bg-[#F7F5EE] dark:bg-[#1E2226]"
+                  className="shadow-[0_12px_24px_-10px_rgba(20,38,74,0.42)] bg-[#FAF8F2] dark:bg-[#1C1F23]"
                 />
                 <span
-                  className={`absolute -bottom-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-md border-2 border-white dark:border-[#282b2e] shadow-xs ${
+                  className={`absolute -bottom-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-md border-2 border-white dark:border-[#23272C] shadow-xs ${
                     isOnlineNow ? 'bg-[#2E9E44]' : 'bg-[#94A3B8]'
                   }`}
                   title={isOnlineNow ? 'Online now' : `Last online ${formatTimeAgo(profile.last_online)}`}
                 />
               </div>
 
-              <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="min-w-0 flex-1 pt-9 sm:pt-12 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   {profile.title && (
-                    <span className="px-2 py-0.5 rounded-md bg-[#B33430] text-white text-[11px] font-mono font-black tracking-wide shrink-0">
+                    <span className="px-2 py-0.5 rounded-md bg-[#B33430] border-b-2 border-b-[#7F1D1D] text-white text-[11px] font-label font-black tracking-wide shrink-0">
                       {profile.title}
                     </span>
                   )}
@@ -1186,7 +1245,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                   ) : countryCode ? (
                     <span
                       title={countryName || countryCode}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F7F5EE] dark:bg-[#1C1F23] text-[11px] font-mono font-bold text-[#475569] dark:text-[#CBD5E1] shrink-0"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-[#1C1F23] border border-[#E5DFD2] dark:border-[#343940] text-[11px] font-label font-bold text-[#475569] dark:text-[#CBD5E1] shrink-0"
                     >
                       <Globe className="w-3 h-3 text-[#1D5EC9]" />
                       <span>{countryCode}</span>
@@ -1216,7 +1275,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-0.5 text-xs font-medium text-[#64748B] dark:text-[#8E949C]">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-[#64748B] dark:text-[#8E949C]">
                   <span>
                     Joined <strong className="text-[#1E2E4A] dark:text-[#F1F5F9] font-semibold">{formatShortDate(profile.joined)}</strong>
                   </span>
@@ -1224,21 +1283,17 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                   <span className="tabular-nums">
                     <strong className="text-[#1E2E4A] dark:text-[#F1F5F9] font-semibold">{profile.followers?.toLocaleString() ?? 0}</strong> Followers
                   </span>
-                  <span aria-hidden="true">·</span>
-                  <span className={isOnlineNow ? 'text-[#2E9E44] font-semibold' : ''}>
-                    {formatTimeAgo(profile.last_online)}
-                  </span>
                 </div>
               </div>
             </div>
 
-            {/* Right Action Buttons — clean full-width grid on phone */}
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap md:flex-nowrap items-center gap-2.5 shrink-0 w-full md:w-auto pt-1 md:pt-0">
+            {/* Right Action Buttons — Chunky Clay Buttons */}
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap md:flex-nowrap items-center gap-2.5 shrink-0 w-full md:w-auto">
               {onChallengePlayer && (
                 <button
                   type="button"
                   onClick={() => onChallengePlayer(profile.username)}
-                  className="col-span-2 sm:col-span-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#1D5EC9] hover:bg-[#174DA8] shadow-[0_3px_0_#10377B] active:translate-y-[1px] text-white text-sm font-display font-bold transition-transform cursor-pointer whitespace-nowrap"
+                  className="col-span-2 sm:col-span-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[14px] bg-[#1D5EC9] hover:bg-[#174DA8] border-b-[4px] border-b-[#10377B] active:translate-y-[2px] text-white text-sm font-display font-extrabold transition-transform cursor-pointer whitespace-nowrap"
                 >
                   <Swords className="w-4 h-4 shrink-0" />
                   <span>Challenge</span>
@@ -1249,7 +1304,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                 type="button"
                 onClick={() => void loadPlayer(profile.username, false, true, sourcePlatform)}
                 disabled={loadingProfile || loadingGames}
-                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#F7F5EE] dark:bg-[#32363B] hover:bg-[#EEECE2] dark:hover:bg-[#3B4046] border border-white/90 dark:border-[#42464C] border-b-[3px] border-b-[#D5D1C5] dark:border-b-[#17191C] text-xs font-display font-extrabold text-[#1E2E4A] dark:text-[#F1F5F9] transition-transform active:translate-y-[1px] cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-[14px] bg-white dark:bg-[#2F343A] hover:bg-[#F3EFE4] dark:hover:bg-[#3A4048] border border-[#E5DFD2] dark:border-[#42464C] border-b-[4px] border-b-[#D2CBB9] dark:border-b-[#15181B] text-xs font-display font-extrabold text-[#1E2E4A] dark:text-[#F1F5F9] transition-transform active:translate-y-[2px] cursor-pointer whitespace-nowrap"
               >
                 <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loadingGames || studyingProfile ? 'animate-spin' : ''}`} />
                 <span>Refresh Study</span>
@@ -1260,7 +1315,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                   href={profile.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#F7F5EE] dark:bg-[#32363B] hover:bg-[#EEECE2] dark:hover:bg-[#3B4046] border border-white/90 dark:border-[#42464C] border-b-[3px] border-b-[#D5D1C5] dark:border-b-[#17191C] text-xs font-display font-extrabold text-[#1E2E4A] dark:text-[#F1F5F9] transition-transform active:translate-y-[1px] whitespace-nowrap"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-[14px] bg-white dark:bg-[#2F343A] hover:bg-[#F3EFE4] dark:hover:bg-[#3A4048] border border-[#E5DFD2] dark:border-[#42464C] border-b-[4px] border-b-[#D2CBB9] dark:border-b-[#15181B] text-xs font-display font-extrabold text-[#1E2E4A] dark:text-[#F1F5F9] transition-transform active:translate-y-[2px] whitespace-nowrap"
                 >
                   <span>{sourcePlatform === 'lichess' ? 'Lichess.org' : 'Chess.com'}</span>
                   <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -1269,15 +1324,15 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
             </div>
           </div>
 
-          {/* Recessed Clay Sub-Tabs */}
-          <div className="px-3 sm:px-6 pb-3.5">
-            <div className="flex items-center gap-1.5 p-1 rounded-[16px] bg-[#F2EFE7] dark:bg-[#1C1F23] border border-[#E5E0D4] dark:border-[#34383D] overflow-x-auto no-scrollbar">
+          {/* Sidebar-Matched Clay Sub-Tabs */}
+          <div className="px-3 sm:px-6 pb-4">
+            <div className="flex items-center gap-1.5 p-1.5 rounded-[18px] bg-[#ECE7DA] dark:bg-[#171A1D] border border-[#DDD6C7] dark:border-[#32373E] overflow-x-auto no-scrollbar">
               {(
                 [
-                  { id: 'overview', label: 'Overview' },
-                  { id: 'games', label: `Games${games.length ? ` (${games.length})` : ''}` },
-                  { id: 'stats', label: 'Stats & Guide' },
-                  { id: 'clubs', label: `Clubs${clubs.length ? ` (${clubs.length})` : ''}` },
+                  { id: 'overview', label: 'Overview', icon: '/icons/rail/home.webp' },
+                  { id: 'games', label: `Games${games.length ? ` (${games.length})` : ''}`, icon: '/icons/rail/review.webp' },
+                  { id: 'stats', label: 'Stats & Guide', icon: '/icons/rail/training.webp' },
+                  { id: 'clubs', label: `Clubs${clubs.length ? ` (${clubs.length})` : ''}`, icon: '/icons/rail/community.webp' },
                 ] as const
               ).map((tab) => {
                 const active = subTab === tab.id;
@@ -1286,13 +1341,16 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                     key={tab.id}
                     type="button"
                     onClick={() => setSubTab(tab.id)}
-                    className={`min-h-[40px] flex-1 px-3.5 py-2 rounded-[12px] text-xs sm:text-sm font-display font-extrabold transition-all whitespace-nowrap cursor-pointer ${
+                    className={`min-h-[42px] flex-1 px-3.5 py-2 rounded-[13px] text-xs sm:text-sm font-display font-extrabold transition-all whitespace-nowrap cursor-pointer inline-flex items-center justify-center gap-2 ${
                       active
-                        ? 'bg-white dark:bg-[#2F343A] text-[#1E2E4A] dark:text-white shadow-[0_4px_10px_-4px_rgba(20,38,74,0.22)] border border-white/90 dark:border-[#42464C]'
+                        ? 'bg-white dark:bg-[#2F343A] text-[#1E2E4A] dark:text-white shadow-[0_4px_10px_-4px_rgba(20,38,74,0.22)] border border-[#E6E0D3] dark:border-[#42464C] border-b-[3px] border-b-[#D5CEC0] dark:border-b-[#171A1D]'
                         : 'text-[#64748B] dark:text-[#98A4AF] hover:text-[#1E2E4A] dark:hover:text-white'
                     }`}
                   >
-                    {tab.label}
+                    <span className="w-6 h-6 rounded-lg bg-white p-0.5 border border-[#E5DFD2] shadow-2xs flex items-center justify-center shrink-0">
+                      <img src={tab.icon} alt="" className="w-full h-full object-contain" draggable={false} />
+                    </span>
+                    <span>{tab.label}</span>
                   </button>
                 );
               })}
@@ -1303,7 +1361,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
 
       {/* Instagram Story-Style 2026 Year Recap Banner (active through Jan 15) */}
       {profile && is2026RecapAvailable() && (
-        <div className="rounded-3xl bg-[#111722] border-2 border-[#2A3444] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div className="rounded-[26px] bg-[#161D28] border border-[#2C3647] border-b-[5px] border-b-[#0D1118] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_14px_30px_-14px_rgba(12,18,30,0.45)]">
           <div className="flex items-center gap-3.5 min-w-0">
             <button
               type="button"
@@ -1311,7 +1369,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
               aria-label={`Open ${profile.username} 2026 Instagram Story Recap`}
               className="p-[3px] rounded-full bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] hover:scale-[1.03] active:scale-[0.98] transition-transform cursor-pointer shrink-0"
             >
-              <div className="p-[2px] rounded-full bg-[#111722]">
+              <div className="p-[2px] rounded-full bg-[#161D28]">
                 <PlayerAvatar
                   src={profile.avatar}
                   username={profile.username}
@@ -1324,18 +1382,18 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
 
             <div className="min-w-0 space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-[11px] font-label font-extrabold tracking-wide text-white">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-gradient-to-r from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-[11px] font-label font-extrabold tracking-wide text-white">
                   <Sparkles className="w-3 h-3" />
                   <span>2026 Story</span>
                 </span>
-                <span className="text-[11px] font-mono font-bold text-[#94A3B8]">
+                <span className="text-[11px] font-label font-semibold text-[#94A3B8]">
                   Available until Jan 15
                 </span>
               </div>
               <h3 className="text-base sm:text-lg font-display font-black text-white truncate">
                 {profile.username}&apos;s 2026 Year Recap
               </h3>
-              <p className="text-xs font-medium text-[#CBD5E1] truncate">
+              <p className="text-xs font-medium text-[#CBD5E1] line-clamp-2 sm:truncate">
                 Tap through your 2026 games, peak ratings, openings &amp; best win
               </p>
             </div>
@@ -1344,7 +1402,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
           <button
             type="button"
             onClick={() => setYearRecapOpen(true)}
-            className="min-h-[44px] px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#F58529] via-[#DD2A7B] to-[#8134AF] hover:opacity-95 active:translate-y-[1px] text-white text-xs sm:text-sm font-display font-black inline-flex items-center justify-center gap-2 transition-[opacity,transform] duration-150 cursor-pointer whitespace-nowrap shrink-0"
+            className="min-h-[44px] px-5 py-2.5 rounded-[14px] bg-gradient-to-r from-[#F58529] via-[#DD2A7B] to-[#8134AF] hover:opacity-95 active:translate-y-[1px] text-white text-xs sm:text-sm font-display font-extrabold inline-flex items-center justify-center gap-2 transition-[opacity,transform] duration-150 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Sparkles className="w-4 h-4 shrink-0" />
             <span>Watch 2026 Story</span>
@@ -1355,31 +1413,31 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
 
       {/* Full-Width Coach Mark Overview & Training Studio when Stats & Improvement is active */}
       {subTab === 'stats' ? (
-        <div className="bg-white dark:bg-[#222B33] border-2 border-[#DCE2E8] dark:border-[#2F3B45] rounded-3xl p-4 sm:p-6 lg:p-7 space-y-6 shadow-sm overflow-hidden">
+        <div className={`${CLAY_PANEL_CLASS} p-3.5 sm:p-6 lg:p-7 space-y-6 overflow-hidden`}>
           {/* Header: Overview & Coach Mark Voice Trigger */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#E8EDF2] dark:border-[#2F3B45] pb-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#E7E0D0] dark:border-[#343940] pb-5">
             <div className="flex items-center gap-3.5 min-w-0">
               <div className="relative shrink-0">
                 <img
                   src={COACH_MARK_AVATAR}
                   alt="Coach Mark"
                   referrerPolicy="no-referrer"
-                  className="w-14 h-14 rounded-2xl object-cover border-2 border-[#58CC02] shadow-sm shrink-0"
+                  className="w-14 h-14 rounded-[18px] object-cover border-[3px] border-white dark:border-[#343940] shadow-[0_6px_14px_-6px_rgba(20,38,74,0.3)] shrink-0"
                 />
-                <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#58CC02] border-2 border-white dark:border-[#222B33] flex items-center justify-center text-[10px] text-white font-bold">
-                  ✓
+                <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-lg bg-white p-0.5 border border-[#E5DFD2] shadow-xs flex items-center justify-center">
+                  <img src="/icons/rail/progress.webp" alt="" className="w-full h-full object-contain" draggable={false} />
                 </div>
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <h2 className="text-xl sm:text-2xl font-display font-black text-[#1E293B] dark:text-white">
+                  <h2 className="text-xl sm:text-2xl font-display font-extrabold text-[#1E2E4A] dark:text-[#F8FAFC]">
                     Overview
                   </h2>
-                  <span className="text-xs font-mono font-bold text-[#64748B] dark:text-[#98A4AF]">
+                  <span className="text-xs font-label font-bold text-[#64748B] dark:text-[#98A4AF]">
                     · Coach Mark Player Summary
                   </span>
                 </div>
-                <div className="text-xs font-bold text-[#64748B] dark:text-[#98A4AF] font-mono tabular-nums mt-0.5 break-words">
+                <div className="text-xs font-semibold text-[#526075] dark:text-[#98A4AF] tabular-nums mt-0.5 break-words">
                   {studyingProfile
                     ? studyProgress.label
                     : studyReport
@@ -1389,20 +1447,21 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 shrink-0">
               {studyReport && !studyingProfile && (
                 <button
+                  type="button"
                   onClick={handleSpeakGuide}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#EEFAD9] dark:bg-[#58CC02]/20 hover:bg-[#E1F6BE] border-2 border-[#B3E87E] dark:border-[#58CC02]/45 text-xs font-display font-black text-[#3E9100] dark:text-[#89E219] cursor-pointer shadow-xs transition-all"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[14px] bg-white dark:bg-[#2F343A] hover:bg-[#F3EFE4] dark:hover:bg-[#3A4048] border border-[#E5DFD2] dark:border-[#42464C] border-b-[4px] border-b-[#D2CBB9] dark:border-b-[#15181B] text-xs font-display font-extrabold text-[#1E2E4A] dark:text-[#F8FAFC] cursor-pointer active:translate-y-[2px] transition-transform"
                 >
                   {isSpeakingGuide ? (
                     <>
-                      <StopIcon className="w-4 h-4 fill-current animate-pulse" />
+                      <StopIcon className="w-4 h-4 fill-current text-[#D64545] animate-pulse shrink-0" />
                       <span>Stop Voice Guide</span>
                     </>
                   ) : (
                     <>
-                      <Volume2 className="w-4 h-4 text-[#58CC02]" />
+                      <Volume2 className="w-4 h-4 text-[#2E9E44] shrink-0" />
                       <span>Hear Mark’s Voice Guide</span>
                     </>
                   )}
@@ -1410,10 +1469,11 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
               )}
               {onChallengePlayer && profile?.username && (
                 <button
+                  type="button"
                   onClick={() => onChallengePlayer(profile.username)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#58CC02] hover:bg-[#4FB802] border-b-4 border-[#46A302] active:border-b-0 active:translate-y-[3px] text-white text-xs font-display font-black cursor-pointer shadow-xs transition-all"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[14px] bg-[#2E9E44] hover:bg-[#258739] border-b-[4px] border-b-[#1C672B] active:translate-y-[2px] text-white text-xs font-display font-extrabold cursor-pointer transition-transform"
                 >
-                  <Gamepad2 className="w-4 h-4" />
+                  <Gamepad2 className="w-4 h-4 shrink-0" />
                   <span>Challenge Bot</span>
                 </button>
               )}
@@ -1423,24 +1483,26 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
           {studyingProfile ? (
             <div className="space-y-3 py-8 text-center max-w-md mx-auto">
               <div className="flex justify-center">
-                <RefreshCw className="w-8 h-8 text-[#58CC02] animate-spin" />
+                <div className={`${CLAY_MEDALLION_CLASS} w-14 h-14`}>
+                  <img src="/icons/rail/training.webp" alt="" className="w-full h-full object-contain animate-pulse" draggable={false} />
+                </div>
               </div>
-              <h3 className="text-base font-display font-black text-[#1E293B] dark:text-white">
+              <h3 className="text-base font-display font-extrabold text-[#1E2E4A] dark:text-white">
                 Coach Mark is studying {profile?.username || inputUser}'s games...
               </h3>
-              <div className="h-3 w-full rounded-full bg-[#E5E7EB] dark:bg-[#151C22] overflow-hidden">
+              <div className="h-3 w-full rounded-full bg-[#ECE7DA] dark:bg-[#171A1D] overflow-hidden p-0.5">
                 <div
-                  className="h-full bg-[#58CC02] rounded-full transition-all duration-200"
+                  className="h-full bg-[#2E9E44] rounded-full transition-all duration-200"
                   style={{ width: `${studyProgress.pct}%` }}
                 />
               </div>
-              <p className="text-xs font-bold text-[#64748B] dark:text-[#98A4AF]">
+              <p className="text-xs font-semibold text-[#64748B] dark:text-[#98A4AF]">
                 {studyProgress.label || 'Scanning openings, mistakes, and tactical slips smoothly without lag...'}
               </p>
             </div>
           ) : !studyReport ? (
             <div className="py-10 text-center space-y-2 max-w-md mx-auto">
-              <p className="text-sm font-display font-black text-[#1E293B] dark:text-white">
+              <p className="text-sm font-display font-extrabold text-[#1E2E4A] dark:text-white">
                 No study report ready yet
               </p>
               <p className="text-xs font-semibold text-[#64748B] dark:text-[#98A4AF]">
@@ -1448,189 +1510,155 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 items-start">
               {/* Left & Center Main Canvas (col-span-8) */}
               <div className="xl:col-span-8 min-w-0 space-y-6">
-                {/* 2x2 Grid of Illustrated Feature Cards */}
+                {/* 2x2 Grid of Tactile 3D Clay Diagnostic Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Card 1: Opening Repertoire */}
-                  <div className="bg-[#FAFBFD] dark:bg-[#1A232B] border-2 border-[#E5E9EE] dark:border-[#2D3843] rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-xs min-w-0 overflow-hidden">
-                    <div className="flex items-start justify-between gap-2 min-w-0">
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <svg viewBox="0 0 64 64" className="w-12 h-12 shrink-0" fill="none">
-                          <rect x="12" y="38" width="40" height="11" rx="3" fill="#E8F7FE" stroke="#1E293B" strokeWidth="2.2" />
-                          <rect x="16" y="27" width="36" height="10" rx="3" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.2" />
-                          <rect x="20" y="17" width="32" height="9" rx="3" fill="#EEFAD9" stroke="#1E293B" strokeWidth="2.2" />
-                          <path d="M10 24 C10 17 17 14 24 14 C31 14 36 17 36 24 C36 27 33 31 29 32 L31 36 L26 33 C24 33 10 31 10 24 Z" fill="#FFFFFF" stroke="#1E293B" strokeWidth="1.8" />
-                          <circle cx="18" cy="23" r="1.2" fill="#1E293B" />
-                          <circle cx="23" cy="23" r="1.2" fill="#1E293B" />
-                          <circle cx="28" cy="23" r="1.2" fill="#1E293B" />
-                        </svg>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-sm sm:text-base font-display font-black text-[#1E293B] dark:text-white leading-snug break-words">
-                            Opening Repertoire
-                          </div>
-                          <div className="text-xs font-bold text-[#64748B] dark:text-[#98A4AF] truncate">
-                            Top Played Systems
-                          </div>
+                  <div className={`${CLAY_CARD_CLASS} p-4 flex flex-col justify-between gap-3 min-w-0 overflow-hidden`}>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`${CLAY_MEDALLION_CLASS} w-12 h-12`}>
+                        <img src="/icons/rail/openings.webp" alt="" className="w-full h-full object-contain" draggable={false} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm sm:text-base font-display font-extrabold text-[#1E2E4A] dark:text-white leading-snug">
+                          Opening Repertoire
+                        </div>
+                        <div className="text-[11px] font-label font-bold text-[#1D5EC9] dark:text-[#7AB3FF] truncate">
+                          Top Played Systems · Repertoire
                         </div>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#E0F2FE] dark:bg-[#0284C7]/20 text-[#0284C7] dark:text-[#38BDF8] text-[11px] font-mono font-black shrink-0">
-                        Repertoire
-                      </span>
                     </div>
 
-                    <div className="text-xs font-extrabold text-[#334155] dark:text-[#CBD5E1] space-y-1 min-w-0">
+                    <div className="text-xs font-semibold text-[#334155] dark:text-[#CBD5E1] space-y-1.5 min-w-0 bg-[#F7F5EE] dark:bg-[#14171A] rounded-xl p-3 border border-[#ECE6D8] dark:border-[#2A2E34]">
                       <div className="break-words">
                         <span className="text-[#64748B] dark:text-[#94A3B8]">White:</span>{' '}
-                        <strong>{studyReport.mostPlayedWhite[0]?.name || '1. e4 Standard'}</strong> ({studyReport.whiteWinRate}% win)
+                        <strong className="text-[#1E2E4A] dark:text-white">{studyReport.mostPlayedWhite[0]?.name || '1. e4 Standard'}</strong>{' '}
+                        <span className="tabular-nums text-[#2E9E44] font-bold">({studyReport.whiteWinRate}%)</span>
                       </div>
                       <div className="break-words">
                         <span className="text-[#64748B] dark:text-[#94A3B8]">Black:</span>{' '}
-                        <strong>{studyReport.mostPlayedBlack[0]?.name || 'Standard Defense'}</strong> ({studyReport.blackWinRate}% win)
+                        <strong className="text-[#1E2E4A] dark:text-white">{studyReport.mostPlayedBlack[0]?.name || 'Standard Defense'}</strong>{' '}
+                        <span className="tabular-nums text-[#1D5EC9] dark:text-[#7AB3FF] font-bold">({studyReport.blackWinRate}%)</span>
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-[#EEF2F6] dark:border-[#2C3741] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono font-black text-[#64748B] dark:text-[#98A4AF]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-label font-bold text-[#64748B] dark:text-[#98A4AF] tabular-nums">
                       <span>{studyReport.mostPlayedOverall.length} Systems Analyzed</span>
-                      <span className="text-[#58CC02]">{studyReport.winRate}% Win Rate</span>
+                      <span className="text-[#2E9E44] font-extrabold">{studyReport.winRate}% Win Rate</span>
                     </div>
                   </div>
 
                   {/* Card 2: Critical Phase Accuracy */}
-                  <div className="bg-[#FAFBFD] dark:bg-[#1A232B] border-2 border-[#E5E9EE] dark:border-[#2D3843] rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-xs min-w-0 overflow-hidden">
-                    <div className="flex items-start justify-between gap-2 min-w-0">
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <svg viewBox="0 0 64 64" className="w-12 h-12 shrink-0" fill="none">
-                          <circle cx="32" cy="32" r="24" fill="#EEFAD9" opacity="0.7" />
-                          <path d="M32 14 C22 14 16 21 16 31 C16 39 21 45 25 53 H39 C43 45 48 39 48 31 C48 21 42 14 32 14 Z" stroke="#1E293B" strokeWidth="2.2" strokeLinecap="round" />
-                          <path d="M26 28 C26 24 30 21 34 22 C38 23 39 26 37 30 C35 34 30 35 30 40" stroke="#58CC02" strokeWidth="2.6" strokeLinecap="round" />
-                          <circle cx="30" cy="45" r="1.8" fill="#58CC02" />
-                        </svg>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-sm sm:text-base font-display font-black text-[#1E293B] dark:text-white leading-snug break-words">
-                            Critical Phase Accuracy
-                          </div>
-                          <div className="text-xs font-bold text-[#64748B] dark:text-[#98A4AF] truncate">
-                            Where errors concentrate
-                          </div>
+                  <div className={`${CLAY_CARD_CLASS} p-4 flex flex-col justify-between gap-3 min-w-0 overflow-hidden`}>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`${CLAY_MEDALLION_CLASS} w-12 h-12`}>
+                        <img src="/icons/rail/puzzles.webp" alt="" className="w-full h-full object-contain" draggable={false} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm sm:text-base font-display font-extrabold text-[#1E2E4A] dark:text-white leading-snug">
+                          Critical Phase Accuracy
+                        </div>
+                        <div className="text-[11px] font-label font-bold text-[#D97706] dark:text-[#FBBF24] truncate">
+                          Error Concentration · Focus
                         </div>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] dark:bg-[#D97706]/20 text-[#D97706] dark:text-[#FBBF24] text-[11px] font-mono font-black shrink-0">
-                        Focus
-                      </span>
                     </div>
 
-                    <div className="text-xs font-extrabold text-[#334155] dark:text-[#CBD5E1] space-y-1">
+                    <div className="text-xs font-semibold text-[#334155] dark:text-[#CBD5E1] space-y-1 bg-[#F7F5EE] dark:bg-[#14171A] rounded-xl p-3 border border-[#ECE6D8] dark:border-[#2A2E34]">
                       <div className="break-words">
                         Most mistakes occur in the{' '}
-                        <span className="text-[#E06800] dark:text-[#FFAA33] font-black underline underline-offset-2">
+                        <strong className="text-[#C2410C] dark:text-[#FDBA74] underline underline-offset-2">
                           {studyReport.mostMistakePhase}
-                        </span>
+                        </strong>
                       </div>
-                      <div className="text-[11px] font-mono text-[#64748B] dark:text-[#98A4AF]">
+                      <div className="text-[11px] font-mono tabular-nums text-[#64748B] dark:text-[#98A4AF]">
                         {studyReport.phases[studyReport.mostMistakePhase]?.errorRatePer100} slips / 100 moves
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-[#EEF2F6] dark:border-[#2C3741] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono font-black text-[#64748B] dark:text-[#98A4AF]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-label font-bold text-[#64748B] dark:text-[#98A4AF] tabular-nums">
                       <span>Phase: {studyReport.mostMistakePhase}</span>
-                      <span className="text-[#FF9600]">
+                      <span className="text-[#D97706] font-extrabold">
                         {studyReport.phases[studyReport.mostMistakePhase]?.mistakeSharePct}% Error Share
                       </span>
                     </div>
                   </div>
 
                   {/* Card 3: Match Performance */}
-                  <div className="bg-[#FAFBFD] dark:bg-[#1A232B] border-2 border-[#E5E9EE] dark:border-[#2D3843] rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-xs min-w-0 overflow-hidden">
-                    <div className="flex items-start justify-between gap-2 min-w-0">
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <svg viewBox="0 0 64 64" className="w-12 h-12 shrink-0" fill="none">
-                          <circle cx="26" cy="38" r="16" fill="#E8F7FE" stroke="#1E293B" strokeWidth="2.2" />
-                          <path d="M10 38 H42 M26 22 C32 28 32 48 26 54 M26 22 C20 28 20 48 26 54" stroke="#1E293B" strokeWidth="1.8" strokeLinecap="round" />
-                          <rect x="38" y="20" width="6" height="22" rx="2" fill="#1CB0F6" stroke="#1E293B" strokeWidth="1.8" />
-                          <rect x="47" y="12" width="6" height="30" rx="2" fill="#58CC02" stroke="#1E293B" strokeWidth="1.8" />
-                          <path d="M34 24 L43 16 L50 10" stroke="#FF9600" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-sm sm:text-base font-display font-black text-[#1E293B] dark:text-white leading-snug break-words">
-                            Match Performance
-                          </div>
-                          <div className="text-xs font-bold text-[#64748B] dark:text-[#98A4AF] truncate">
-                            Last {studyReport.gamesStudied} Games
-                          </div>
+                  <div className={`${CLAY_CARD_CLASS} p-4 flex flex-col justify-between gap-3 min-w-0 overflow-hidden`}>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`${CLAY_MEDALLION_CLASS} w-12 h-12`}>
+                        <img src="/icons/rail/review.webp" alt="" className="w-full h-full object-contain" draggable={false} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm sm:text-base font-display font-extrabold text-[#1E2E4A] dark:text-white leading-snug">
+                          Match Performance
+                        </div>
+                        <div className="text-[11px] font-label font-bold text-[#6D42E6] dark:text-[#B49EFF] truncate">
+                          Last {studyReport.gamesStudied} Games · Scoreboard
                         </div>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#EDE9FE] dark:bg-[#7C3AED]/20 text-[#7C3AED] dark:text-[#A78BFA] text-[11px] font-mono font-black shrink-0">
-                        {studyReport.gamesStudied} Games
-                      </span>
                     </div>
 
-                    <div className="text-xs font-extrabold text-[#334155] dark:text-[#CBD5E1] space-y-1">
-                      <div className="font-mono text-sm font-black text-[#1E293B] dark:text-white">
+                    <div className="text-xs font-semibold text-[#334155] dark:text-[#CBD5E1] space-y-1 bg-[#F7F5EE] dark:bg-[#14171A] rounded-xl p-3 border border-[#ECE6D8] dark:border-[#2A2E34]">
+                      <div className="font-mono tabular-nums text-sm font-black text-[#1E2E4A] dark:text-white">
                         {studyReport.wins}W · {studyReport.losses}L · {studyReport.draws}D
                       </div>
-                      <div className="text-[11px] font-mono text-[#64748B] dark:text-[#98A4AF]">
+                      <div className="text-[11px] font-mono tabular-nums text-[#64748B] dark:text-[#98A4AF]">
                         Timeout Loss Rate: {studyReport.timeoutLossPct}%
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-[#EEF2F6] dark:border-[#2C3741] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono font-black text-[#64748B] dark:text-[#98A4AF]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-label font-bold text-[#64748B] dark:text-[#98A4AF] tabular-nums">
                       <span>White: {studyReport.whiteWinRate}%</span>
-                      <span className="text-[#1CB0F6]">Black: {studyReport.blackWinRate}%</span>
+                      <span className="text-[#1D5EC9] dark:text-[#7AB3FF] font-extrabold">Black: {studyReport.blackWinRate}%</span>
                     </div>
                   </div>
 
                   {/* Card 4: Tactical Execution */}
-                  <div className="bg-[#FAFBFD] dark:bg-[#1A232B] border-2 border-[#E5E9EE] dark:border-[#2D3843] rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-xs min-w-0 overflow-hidden">
-                    <div className="flex items-start justify-between gap-2 min-w-0">
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <svg viewBox="0 0 64 64" className="w-12 h-12 shrink-0" fill="none">
-                          <rect x="12" y="38" width="40" height="11" rx="3" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.2" />
-                          <rect x="16" y="27" width="36" height="10" rx="3" fill="#EEFAD9" stroke="#1E293B" strokeWidth="2.2" />
-                          <circle cx="34" cy="22" r="12" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.2" />
-                          <circle cx="34" cy="22" r="7" fill="#E8F7FE" />
-                          <path d="M43 31 L51 39" stroke="#1E293B" strokeWidth="3.5" strokeLinecap="round" />
-                          <path d="M30 22 H38 M34 18 V26" stroke="#58CC02" strokeWidth="2" strokeLinecap="round" />
-                        </svg>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-sm sm:text-base font-display font-black text-[#1E293B] dark:text-white leading-snug break-words">
-                            Tactical Execution
-                          </div>
-                          <div className="text-xs font-bold text-[#64748B] dark:text-[#98A4AF] truncate">
-                            Calculation & Safety
-                          </div>
+                  <div className={`${CLAY_CARD_CLASS} p-4 flex flex-col justify-between gap-3 min-w-0 overflow-hidden`}>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`${CLAY_MEDALLION_CLASS} w-12 h-12`}>
+                        <img src="/icons/rail/training.webp" alt="" className="w-full h-full object-contain" draggable={false} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm sm:text-base font-display font-extrabold text-[#1E2E4A] dark:text-white leading-snug">
+                          Tactical Execution
+                        </div>
+                        <div className="text-[11px] font-label font-bold text-[#2E9E44] dark:text-[#4ADE80] truncate">
+                          Calculation &amp; Safety · Audited
                         </div>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#DCFCE7] dark:bg-[#16A34A]/20 text-[#16A34A] dark:text-[#4ADE80] text-[11px] font-mono font-black shrink-0">
-                        Reviewed
-                      </span>
                     </div>
 
-                    <div className="text-xs font-extrabold text-[#334155] dark:text-[#CBD5E1] space-y-1 min-w-0">
+                    <div className="text-xs font-semibold text-[#334155] dark:text-[#CBD5E1] space-y-1.5 min-w-0 bg-[#F7F5EE] dark:bg-[#14171A] rounded-xl p-3 border border-[#ECE6D8] dark:border-[#2A2E34]">
                       <div className="break-words">
-                        Toughest Opening: <strong>{studyReport.toughestOpening?.name || 'Complex lines'}</strong>
+                        Toughest: <strong className="text-[#1E2E4A] dark:text-white">{studyReport.toughestOpening?.name || 'Complex lines'}</strong>
                       </div>
                       <div className="break-words">
-                        Best Weapon: <strong>{studyReport.bestOpening?.name || 'Sharp lines'}</strong>
+                        Best Weapon: <strong className="text-[#1E2E4A] dark:text-white">{studyReport.bestOpening?.name || 'Sharp lines'}</strong>
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-[#EEF2F6] dark:border-[#2C3741] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono font-black text-[#64748B] dark:text-[#98A4AF]">
-                      <span>Status</span>
-                      <span className="text-[#58CC02]">Audited by Coach Mark</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-label font-bold text-[#64748B] dark:text-[#98A4AF]">
+                      <span>Coach Review</span>
+                      <span className="text-[#2E9E44] font-extrabold">Audited by Mark</span>
                     </div>
                   </div>
                 </div>
 
-                {/* Mark's Improvement Guide: Top 2 Priorities cleanly inside boxes */}
+                {/* Mark's Improvement Guide: Top 2 Priorities */}
                 <div className="space-y-3 pt-1">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8EDF2] dark:border-[#2F3B45] pb-2">
-                    <h3 className="text-sm font-display font-black uppercase tracking-wider text-[#58CC02] flex items-center gap-2">
-                      <Compass className="w-4 h-4 text-[#58CC02]" />
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E0D0] dark:border-[#343940] pb-2">
+                    <h3 className="text-sm font-display font-extrabold text-[#1E2E4A] dark:text-white flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-lg bg-white p-0.5 border border-[#E5DFD2] shadow-2xs inline-flex items-center justify-center shrink-0">
+                        <img src="/icons/rail/books.webp" alt="" className="w-full h-full object-contain" draggable={false} />
+                      </span>
                       <span>Mark’s Improvement Guide</span>
                     </h3>
-                    <span className="text-xs font-mono font-black text-[#64748B] dark:text-[#98A4AF]">
+                    <span className="text-xs font-label font-bold text-[#64748B] dark:text-[#98A4AF]">
                       Top 2 Priorities
                     </span>
                   </div>
@@ -1639,15 +1667,15 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                     {studyReport.improvementGuide.slice(0, 2).map((tip, idx) => (
                       <div
                         key={tip.title}
-                        className="rounded-2xl bg-[#FAFBFD] dark:bg-[#1A232B] border-2 border-[#DCE2E8] dark:border-[#2F3B45] p-4 flex flex-col gap-2.5 shadow-xs min-w-0 overflow-hidden"
+                        className={`${CLAY_CARD_CLASS} p-4 flex flex-col gap-2.5 min-w-0 overflow-hidden`}
                       >
-                        <div className="text-base font-display font-black text-[#1E293B] dark:text-white leading-snug break-words">
+                        <div className="text-base font-display font-extrabold text-[#1E2E4A] dark:text-white leading-snug break-words">
                           {idx + 1}. {tip.title}
                         </div>
-                        <span className="inline-flex self-start px-2.5 py-1 rounded-xl bg-[#E8F7FE] dark:bg-[#1CB0F6]/20 text-[#0284C7] dark:text-[#38BDF8] text-[11px] font-mono font-black leading-snug whitespace-normal break-words max-w-full">
-                          {tip.focus}
-                        </span>
-                        <p className="text-xs font-extrabold leading-relaxed text-[#1E293B] dark:text-[#F1F5F9] break-words">
+                        <div className="text-xs font-label font-bold text-[#1D5EC9] dark:text-[#7AB3FF] leading-snug break-words">
+                          Focus: {tip.focus}
+                        </div>
+                        <p className="text-xs font-medium leading-relaxed text-[#475569] dark:text-[#CBD5E1] break-words">
                           {tip.detail}
                         </p>
                       </div>
@@ -1655,7 +1683,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                   </div>
                 </div>
 
-                {/* Coach Mark's Recommended Training Schedule to Improve — Duolingo Tactile Motion */}
+                {/* Coach Mark's Recommended Training Schedule to Improve — Mobile-Fixed Clay Studio */}
                 {(() => {
                   const lossIds = studyReport.recentInaccuracyLosses.map(
                     (loss, idx) => `loss-${idx}-${loss.game.url || loss.opponent}`
@@ -1686,89 +1714,94 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                       initial={{ opacity: 0, y: 16 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ type: 'spring', stiffness: 350, damping: 24 }}
-                      className="rounded-3xl bg-[#F7F7F7] dark:bg-[#131F24] border-2 border-b-4 border-[#E5E5E5] dark:border-[#2D3843] p-4 sm:p-6 space-y-5 shadow-xs min-w-0 overflow-hidden"
+                      className="rounded-[24px] bg-[#EFEBE0] dark:bg-[#191C20] border border-[#E2DBCB] dark:border-[#2E333B] border-b-[5px] border-b-[#D5CDBD] dark:border-b-[#101215] p-3 sm:p-5 space-y-4 sm:space-y-5 min-w-0 overflow-hidden"
                     >
-                      {/* Sticky-Style Progress, Mascot, Streak & XP Header */}
-                      <div className="sticky top-2 z-20 rounded-2xl bg-white dark:bg-[#1A232B] border-2 border-b-4 border-[#E5E5E5] dark:border-[#2C3741] p-3.5 sm:p-4 space-y-3.5 shadow-xs">
-                        <div className="flex flex-wrap items-start justify-between gap-3">
+                      {/* Responsive Non-Cramped Schedule Header (Full-Width Copy on Phone, Sticky only sm+) */}
+                      <div className="sm:sticky sm:top-2 z-20 rounded-[20px] bg-white dark:bg-[#23272C] border border-[#E6DFD1] dark:border-[#343940] border-b-[4px] border-b-[#D5CDBD] dark:border-b-[#14171A] p-3.5 sm:p-4 space-y-3 shadow-xs">
+                        {/* Row 1: Mascot + Full-Width Title (never squeezed by XP chips on phones) */}
+                        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
                           <div className="flex items-start gap-3 min-w-0 flex-1">
-                            <CoachMarkMascot mood={currentMascotMood} size="md" />
-                            <div className="space-y-0.5 min-w-0">
-                              <h3 className="text-base sm:text-lg font-display font-black text-[#1E293B] dark:text-white leading-snug">
+                            <div className="shrink-0">
+                              <CoachMarkMascot mood={currentMascotMood} size="sm" />
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <h3 className="text-base sm:text-lg font-display font-extrabold text-[#1E2E4A] dark:text-white leading-snug">
                                 Coach Mark’s Recommended Schedule to Improve
                               </h3>
-                              <p className="text-xs font-semibold text-[#64748B] dark:text-[#98A4AF]">
-                                Personalized 45-minute study plan: fix recent inaccuracy losses, drill openings, study master games, and read classic books.
+                              <p className="text-xs sm:text-[13px] font-medium text-[#526075] dark:text-[#98A4AF] leading-relaxed">
+                                Personalized 45-minute study plan: fix recent inaccuracy losses, drill openings, and study classic master games.
                               </p>
                             </div>
                           </div>
 
                           {/* Streak Flame, XP Counter (+15 XP popup + confetti), Mute Toggle */}
-                          <div className="relative flex flex-wrap items-center gap-2 shrink-0">
-                            <div
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl bg-[#FFF4E0] dark:bg-[#FF9600]/15 border-2 border-b-4 border-[#FFD180] dark:border-[#FF9600]/40 text-xs font-mono font-black text-[#D97706] dark:text-[#FFC800]"
-                              title="Daily Streak"
-                            >
-                              <Flame className="w-3.5 h-3.5 fill-current" />
-                              <span>{Math.max(1, totalCompletedInPlan)}d</span>
-                            </div>
-
-                            <div className="relative">
-                              <motion.div
-                                key={totalXpEarned}
-                                initial={{ scale: 0.9 }}
-                                animate={{ scale: 1 }}
-                                transition={{ type: 'spring', stiffness: 450, damping: 20 }}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-[#EEFAD9] dark:bg-[#58CC02]/20 border-2 border-b-4 border-[#58CC02] dark:border-[#58CC02]/50 text-[#3E9100] dark:text-[#89E219] text-xs font-mono font-black tabular-nums"
+                          <div className="relative flex items-center justify-between md:justify-end gap-2 shrink-0 pt-2 md:pt-0 border-t border-[#EFEBE0] dark:border-[#31363D] md:border-t-0">
+                            <div className="flex items-center gap-2">
+                              <div
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#FFF6E5] dark:bg-[#FF9600]/15 border border-[#FFE0A3] dark:border-[#FF9600]/40 border-b-[3px] border-b-[#F3C66F] dark:border-b-[#9A5B00] text-xs font-label font-extrabold text-[#B45309] dark:text-[#FFC800]"
+                                title="Daily Streak"
                               >
-                                <Gem className="w-3.5 h-3.5 fill-current text-[#1CB0F6]" />
-                                <span>{totalXpEarned} XP</span>
-                              </motion.div>
+                                <Flame className="w-3.5 h-3.5 fill-current" />
+                                <span className="tabular-nums">{Math.max(1, totalCompletedInPlan)}d</span>
+                              </div>
 
-                              {/* Floating +15 XP Popup & Confetti Burst */}
-                              <AnimatePresence>
-                                {celebrateBurstId > 0 && isCelebratingMascot && (
-                                  <React.Fragment key={celebrateBurstId}>
-                                    <motion.div
-                                      initial={{ opacity: 0, y: 8, scale: 0.7 }}
-                                      animate={{ opacity: 1, y: -26, scale: 1.08 }}
-                                      exit={{ opacity: 0, y: -42, scale: 0.9 }}
-                                      transition={{ duration: 1.1, ease: 'easeOut' }}
-                                      className="pointer-events-none absolute -top-2 right-0 px-2 py-0.5 rounded-full bg-[#FFC800] border-2 border-[#E5B400] text-[#3B2600] text-[11px] font-mono font-black shadow-md whitespace-nowrap z-30"
-                                    >
-                                      +15 XP!
-                                    </motion.div>
-                                    {SCHEDULE_CONFETTI_PIECES.map((p, idx) => (
-                                      <motion.span
-                                        key={`${celebrateBurstId}-conf-${idx}`}
-                                        initial={{ opacity: 1, x: 0, y: 0, scale: 0.8, rotate: 0 }}
-                                        animate={{
-                                          opacity: 0,
-                                          x: p.tx,
-                                          y: p.ty,
-                                          scale: 1.15,
-                                          rotate: p.rot,
-                                        }}
-                                        transition={{ duration: 0.85, ease: 'easeOut' }}
-                                        style={{ backgroundColor: p.color }}
-                                        className="pointer-events-none absolute top-1/2 left-1/2 w-2 h-2 rounded-xs z-30"
-                                      />
-                                    ))}
-                                  </React.Fragment>
-                                )}
-                              </AnimatePresence>
+                              <div className="relative">
+                                <motion.div
+                                  key={totalXpEarned}
+                                  initial={{ scale: 0.9 }}
+                                  animate={{ scale: 1 }}
+                                  transition={{ type: 'spring', stiffness: 450, damping: 20 }}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EEFAD9] dark:bg-[#58CC02]/20 border border-[#BFE883] dark:border-[#58CC02]/50 border-b-[3px] border-b-[#7EC932] dark:border-b-[#2F6E00] text-[#2E7D00] dark:text-[#89E219] text-xs font-label font-extrabold tabular-nums"
+                                >
+                                  <Gem className="w-3.5 h-3.5 fill-current text-[#1D5EC9] dark:text-[#38BDF8]" />
+                                  <span>{totalXpEarned} XP</span>
+                                </motion.div>
+
+                                {/* Floating +15 XP Popup & Confetti Burst */}
+                                <AnimatePresence>
+                                  {celebrateBurstId > 0 && isCelebratingMascot && (
+                                    <React.Fragment key={celebrateBurstId}>
+                                      <motion.div
+                                        initial={{ opacity: 0, y: 8, scale: 0.7 }}
+                                        animate={{ opacity: 1, y: -26, scale: 1.08 }}
+                                        exit={{ opacity: 0, y: -42, scale: 0.9 }}
+                                        transition={{ duration: 1.1, ease: 'easeOut' }}
+                                        className="pointer-events-none absolute -top-2 right-0 px-2 py-0.5 rounded-full bg-[#FFC800] border-2 border-[#E5B400] text-[#3B2600] text-[11px] font-label font-black shadow-md whitespace-nowrap z-30"
+                                      >
+                                        +15 XP!
+                                      </motion.div>
+                                      {SCHEDULE_CONFETTI_PIECES.map((p, idx) => (
+                                        <motion.span
+                                          key={`${celebrateBurstId}-conf-${idx}`}
+                                          initial={{ opacity: 1, x: 0, y: 0, scale: 0.8, rotate: 0 }}
+                                          animate={{
+                                            opacity: 0,
+                                            x: p.tx,
+                                            y: p.ty,
+                                            scale: 1.15,
+                                            rotate: p.rot,
+                                          }}
+                                          transition={{ duration: 0.85, ease: 'easeOut' }}
+                                          style={{ backgroundColor: p.color }}
+                                          className="pointer-events-none absolute top-1/2 left-1/2 w-2 h-2 rounded-xs z-30"
+                                        />
+                                      ))}
+                                    </React.Fragment>
+                                  )}
+                                </AnimatePresence>
+                              </div>
                             </div>
 
                             <button
                               type="button"
                               onClick={() => setScheduleMuted((m) => !m)}
                               aria-label={scheduleMuted ? 'Unmute Lesson Chimes' : 'Mute Lesson Chimes'}
-                              className="min-h-[36px] min-w-[36px] px-2 rounded-2xl bg-[#F7F7F7] dark:bg-[#141C22] border-2 border-b-4 border-[#E5E5E5] dark:border-[#2C3741] active:translate-y-[3px] active:border-b-0 flex items-center justify-center text-[#475569] dark:text-[#CBD5E1] cursor-pointer transition-all"
+                              className="min-h-[38px] min-w-[38px] px-2.5 rounded-xl bg-[#F7F5EE] dark:bg-[#191C20] border border-[#E5DFD2] dark:border-[#343940] border-b-[3px] border-b-[#D2CBB9] dark:border-b-[#111316] active:translate-y-[2px] flex items-center justify-center text-[#475569] dark:text-[#CBD5E1] cursor-pointer transition-transform"
                             >
                               {scheduleMuted ? (
                                 <VolumeX className="w-4 h-4" />
                               ) : (
-                                <Volume2 className="w-4 h-4 text-[#58CC02]" />
+                                <Volume2 className="w-4 h-4 text-[#2E9E44]" />
                               )}
                             </button>
                           </div>
@@ -1776,18 +1809,18 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
 
                         {/* 45-Minute Segmented Progress Bar */}
                         <div className="space-y-1.5">
-                          <div className="flex items-center justify-between text-[11px] font-mono font-black text-[#475569] dark:text-[#94A3B8]">
-                            <span>Coach Plan Progress · {totalCompletedInPlan}/{totalScheduleLessons} Lessons</span>
-                            <span className="text-[#58CC02]">{totalMinsDone} / 45 Min</span>
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-label font-bold text-[#526075] dark:text-[#94A3B8] tabular-nums">
+                            <span>Plan Progress · {totalCompletedInPlan}/{totalScheduleLessons} Lessons</span>
+                            <span className="text-[#2E9E44] font-extrabold">{totalMinsDone} / 45 Min</span>
                           </div>
                           <div className="grid grid-cols-3 gap-2">
                             {[
-                              { label: 'Step 1 · 15m', pct: step1Pct, fill: '#FF4B4B' },
-                              { label: 'Step 2 · 15m', pct: step2Pct, fill: '#58CC02' },
-                              { label: 'Step 3 · 15m', pct: step3Pct, fill: '#FFC800' },
+                              { label: 'Step 1 · 15m', pct: step1Pct, fill: '#E14B4B' },
+                              { label: 'Step 2 · 15m', pct: step2Pct, fill: '#2E9E44' },
+                              { label: 'Step 3 · 15m', pct: step3Pct, fill: '#E5A800' },
                             ].map((seg) => (
                               <div key={seg.label} className="space-y-1">
-                                <div className="h-3 rounded-full bg-[#E5E5E5] dark:bg-[#25323C] overflow-hidden p-0.5">
+                                <div className="h-3 rounded-full bg-[#ECE7DA] dark:bg-[#171A1D] overflow-hidden p-0.5">
                                   <motion.div
                                     initial={{ width: 0 }}
                                     animate={{ width: `${Math.max(8, seg.pct)}%` }}
@@ -1802,8 +1835,8 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                         </div>
                       </div>
 
-                      {/* Navigation Filter Tabs with Sliding Pill Indicator (layoutId) */}
-                      <div className="flex flex-wrap items-center gap-2">
+                      {/* Navigation Filter Tabs — Single-Line Swipeable on Phones */}
+                      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-0.5 px-0.5 sm:flex-wrap">
                         {(
                           [
                             { id: 'all', label: 'Full Coach Plan' },
@@ -1821,20 +1854,19 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                                 playCoachScheduleSound('tap', scheduleMuted);
                                 setScheduleFocus(item.id);
                               }}
-                              whileHover={{ y: -2 }}
                               whileTap={{ y: 2 }}
                               transition={{ type: 'spring', stiffness: 450, damping: 24 }}
-                              className={`relative px-3.5 py-2 rounded-2xl text-xs font-display font-black transition-all cursor-pointer border-2 border-b-4 active:translate-y-[3px] active:border-b-0 ${
+                              className={`relative min-h-[42px] px-3.5 py-2 rounded-[14px] text-xs font-display font-extrabold whitespace-nowrap shrink-0 transition-all cursor-pointer border-b-[4px] ${
                                 active
-                                  ? 'border-[#1899D6] text-white'
-                                  : 'bg-white dark:bg-[#1A232B] border-[#E5E5E5] dark:border-[#2C3741] text-[#64748B] dark:text-[#94A3B8] hover:text-[#1E293B] dark:hover:text-white'
+                                  ? 'border-b-[#10377B] text-white'
+                                  : 'bg-white dark:bg-[#23272C] border border-[#E5DFD2] dark:border-[#343940] border-b-[#D2CBB9] dark:border-b-[#14171A] text-[#526075] dark:text-[#98A4AF] hover:text-[#1E2E4A] dark:hover:text-white'
                               }`}
                             >
                               {active && (
                                 <motion.span
                                   layoutId="coachScheduleTabBg"
                                   transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                                  className="absolute inset-0 rounded-[14px] bg-[#1CB0F6]"
+                                  className="absolute inset-0 rounded-[13px] bg-[#1D5EC9]"
                                 />
                               )}
                               <span className="relative z-10">{item.label}</span>
@@ -1854,17 +1886,17 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                             transition={{ type: 'spring', stiffness: 350, damping: 24 }}
                             className="space-y-3"
                           >
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex items-center gap-2.5">
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FF4B4B]/12 border border-[#FF4B4B]/30 text-[#EA2B2B] dark:text-[#FF6B6B] text-[11px] font-label font-extrabold tracking-wide">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FFEAEA] dark:bg-[#FF4B4B]/15 border border-[#FFCCCC] dark:border-[#FF4B4B]/30 text-[#C42B2B] dark:text-[#FF7878] text-[11px] font-label font-extrabold tracking-wide shrink-0">
                                   <Zap className="w-3 h-3 fill-current" />
                                   Step 1 · 15 Min
                                 </span>
-                                <h4 className="text-sm font-display font-black text-[#1E293B] dark:text-white">
+                                <h4 className="text-sm sm:text-base font-display font-extrabold text-[#1E2E4A] dark:text-white leading-snug">
                                   Study Recent Games Lost Due to Inaccuracy
                                 </h4>
                               </div>
-                              <span className="text-[11px] font-mono font-bold text-[#64748B] dark:text-[#98A4AF]">
+                              <span className="text-[11px] font-label font-semibold text-[#64748B] dark:text-[#98A4AF] shrink-0">
                                 Auto-flagged from last {studyReport.gamesStudied} games
                               </span>
                             </div>
@@ -1877,7 +1909,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => setSubTab('games')}
-                                  className="px-3.5 py-2 rounded-2xl bg-[#1CB0F6] hover:bg-[#1899D6] border-2 border-b-4 border-[#1899D6] active:translate-y-[3px] active:border-b-0 text-white text-xs font-display font-black cursor-pointer shrink-0 transition-all"
+                                  className="min-h-[42px] px-4 py-2 rounded-[14px] bg-[#1D5EC9] hover:bg-[#174DA8] border-b-[4px] border-b-[#10377B] active:translate-y-[2px] text-white text-xs font-display font-extrabold cursor-pointer shrink-0 transition-transform"
                                 >
                                   Open Games Tab →
                                 </button>
@@ -1900,17 +1932,17 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                                         damping: 24,
                                         delay: idx * 0.06,
                                       }}
-                                      whileHover={{ y: -4 }}
-                                      className={`group rounded-2xl bg-white dark:bg-[#141C22] border-2 border-b-4 overflow-hidden flex flex-col justify-between min-w-0 shadow-xs transition-colors ${
+                                      whileHover={{ y: -3 }}
+                                      className={`group rounded-[20px] bg-white dark:bg-[#23272C] border border-b-[4px] overflow-hidden flex flex-col justify-between min-w-0 shadow-xs transition-colors ${
                                         done
-                                          ? 'border-[#58CC02] dark:border-[#58CC02]/60'
-                                          : 'border-[#E5E5E5] dark:border-[#25323C] hover:border-[#FF4B4B]/70'
+                                          ? 'border-[#7EC932] border-b-[#2E9E44] dark:border-[#58CC02]/60'
+                                          : 'border-[#E6DFD1] border-b-[#D5CDBD] dark:border-[#343940] dark:border-b-[#14171A] hover:border-[#E14B4B]/70'
                                       }`}
                                     >
                                       {/* Top Tinted Accent Strip */}
                                       <div>
-                                        <div className="px-4 py-2.5 bg-[#FFF4F4] dark:bg-[#FF4B4B]/12 border-b-2 border-[#FFE1E1] dark:border-[#FF4B4B]/25 flex items-center justify-between gap-2">
-                                          <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-black text-[#EA2B2B] dark:text-[#FF7878]">
+                                        <div className="px-3.5 py-2.5 bg-[#FFF5F5] dark:bg-[#FF4B4B]/12 border-b border-[#FFE0E0] dark:border-[#FF4B4B]/25 flex flex-wrap items-center justify-between gap-2">
+                                          <span className="inline-flex items-center gap-1.5 text-[11px] font-label font-extrabold text-[#C42B2B] dark:text-[#FF7878]">
                                             <Zap className="w-3.5 h-3.5 fill-current shrink-0" />
                                             <span>
                                               {loss.mistakePhase} ·{' '}
@@ -1920,7 +1952,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                                             </span>
                                           </span>
 
-                                          <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-[#475569] dark:text-[#CBD5E1] shrink-0">
+                                          <span className="inline-flex items-center gap-1.5 text-[11px] font-label font-bold text-[#526075] dark:text-[#CBD5E1] shrink-0 tabular-nums">
                                             <span
                                               aria-hidden="true"
                                               className={`w-2.5 h-2.5 rounded-full border ${
@@ -1933,29 +1965,29 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                                           </span>
                                         </div>
 
-                                        <div className="p-4 space-y-3 min-w-0">
+                                        <div className="p-3.5 sm:p-4 space-y-3 min-w-0">
                                           {done && (
-                                            <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#EEFAD9] dark:bg-[#58CC02]/20 text-[#3E9100] dark:text-[#89E219] text-[10px] font-mono font-black">
+                                            <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#EEFAD9] dark:bg-[#58CC02]/20 text-[#2E7D00] dark:text-[#89E219] text-[10px] font-label font-extrabold">
                                               <CheckCircle2 className="w-3 h-3" />
                                               <span>Completed · +15 XP</span>
                                             </div>
                                           )}
 
                                           <div className="space-y-0.5 min-w-0">
-                                            <div className="text-sm font-display font-black text-[#1E293B] dark:text-white break-words leading-snug">
+                                            <div className="text-sm font-display font-extrabold text-[#1E2E4A] dark:text-white break-words leading-snug">
                                               vs {loss.opponent}{' '}
-                                              <span className="font-mono text-xs text-[#64748B] dark:text-[#94A3B8]">
+                                              <span className="font-mono text-xs tabular-nums text-[#64748B] dark:text-[#94A3B8]">
                                                 ({loss.opponentRating})
                                               </span>
                                             </div>
-                                            <div className="text-[11px] font-bold text-[#1CB0F6] break-words">
+                                            <div className="text-xs font-semibold text-[#1D5EC9] dark:text-[#7AB3FF] break-words">
                                               {loss.openingEco} · {loss.openingName}
                                             </div>
                                           </div>
 
                                           {/* Critical Turning-Point Mini 8x8 Board Snapshot */}
-                                          <div className="rounded-xl bg-[#F7F7F7] dark:bg-[#1A232B] border border-[#E5E5E5] dark:border-[#2C3741] p-2.5 space-y-2">
-                                            <div className="w-full max-w-[168px] mx-auto rounded-lg overflow-hidden border-2 border-[#E5E5E5] dark:border-[#2C3741] shadow-xs pointer-events-none select-none">
+                                          <div className="rounded-xl bg-[#F7F5EE] dark:bg-[#181B1F] border border-[#E7E0D0] dark:border-[#2E333B] p-2.5 space-y-2">
+                                            <div className="w-full max-w-[168px] mx-auto rounded-lg overflow-hidden border border-[#DCD5C6] dark:border-[#2E333B] shadow-xs pointer-events-none select-none">
                                               <ChessBoard
                                                 fen={snapshot.fen}
                                                 flipped={loss.playerColor === 'b'}
@@ -1964,14 +1996,14 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                                                 lastMove={snapshot.lastMove}
                                               />
                                             </div>
-                                            <div className="text-center text-[10px] font-mono font-black text-[#EA2B2B] dark:text-[#FF8585]">
+                                            <div className="text-center text-[11px] font-label font-bold text-[#C42B2B] dark:text-[#FF8585]">
                                               {snapshot.turningMoveLabel}
                                             </div>
                                           </div>
 
                                           {/* Visual Mistake Meter & Diagnosis */}
                                           <div className="space-y-1.5">
-                                            <div className="flex items-center justify-between gap-2 text-[10px] font-mono font-black text-[#64748B] dark:text-[#94A3B8]">
+                                            <div className="flex items-center justify-between gap-2 text-[11px] font-label font-bold text-[#64748B] dark:text-[#94A3B8]">
                                               <span>Mistake Intensity</span>
                                               <div className="flex items-center gap-1" aria-hidden="true">
                                                 {[1, 2, 3].map((level) => (
@@ -1979,14 +2011,14 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                                                     key={level}
                                                     className={`w-4 h-1.5 rounded-full ${
                                                       level <= slipBars
-                                                        ? 'bg-[#FF4B4B]'
-                                                        : 'bg-[#E5E5E5] dark:bg-[#2C3741]'
+                                                        ? 'bg-[#E14B4B]'
+                                                        : 'bg-[#E5DFD2] dark:bg-[#2E333B]'
                                                     }`}
                                                   />
                                                 ))}
                                               </div>
                                             </div>
-                                            <p className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] leading-relaxed break-words">
+                                            <p className="text-xs font-medium text-[#475569] dark:text-[#CBD5E1] leading-relaxed break-words">
                                               {loss.reasonSummary}
                                             </p>
                                           </div>
@@ -1994,7 +2026,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                                       </div>
 
                                       {/* Action Footer */}
-                                      <div className="px-4 pb-4 pt-1 space-y-2">
+                                      <div className="px-3.5 sm:px-4 pb-4 pt-1 space-y-2">
                                         <button
                                           type="button"
                                           onClick={() => {
@@ -2012,7 +2044,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                                               onOpenFullWorkspace: () => onReviewChessComGame(loss.game),
                                             });
                                           }}
-                                          className="w-full py-2.5 px-3 rounded-2xl bg-[#FF4B4B] hover:bg-[#FF3333] border-2 border-[#EA2B2B] border-b-4 border-b-[#EA2B2B] active:translate-y-[3px] active:border-b-0 text-white text-xs font-display font-black inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                                          className="w-full min-h-[44px] py-2.5 px-3 rounded-[14px] bg-[#E14B4B] hover:bg-[#CE3A3A] border-b-[4px] border-b-[#9E2424] active:translate-y-[2px] text-white text-xs font-display font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-transform"
                                         >
                                           <span>Study Loss with Mark →</span>
                                         </button>
@@ -2027,7 +2059,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                                                 snapshot.fen
                                               );
                                             }}
-                                            className="w-full py-2 px-3 rounded-xl bg-[#F7F7F7] dark:bg-[#1A232B] hover:bg-[#E8F7FE] dark:hover:bg-[#1C2B33] border-2 border-[#E5E5E5] dark:border-[#2C3741] text-[#0E7EB5] dark:text-[#38BDF8] text-[11px] font-display font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                                            className="w-full min-h-[40px] py-2 px-3 rounded-[12px] bg-[#F7F5EE] dark:bg-[#181B1F] hover:bg-[#E8F3FF] dark:hover:bg-[#1E2B38] border border-[#E2DBCB] dark:border-[#32373E] text-[#1D5EC9] dark:text-[#7AB3FF] text-xs font-display font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                                           >
                                             <MessageCircle className="w-3.5 h-3.5 shrink-0" />
                                             <span>Ask Natasha</span>
@@ -2050,19 +2082,19 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -8 }}
                             transition={{ type: 'spring', stiffness: 350, damping: 24, delay: 0.05 }}
-                            className="space-y-3 pt-3 border-t-2 border-[#E5E5E5] dark:border-[#2C3741]"
+                            className="space-y-3 pt-4 border-t border-[#DED6C5] dark:border-[#2E333B]"
                           >
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex items-center gap-2.5">
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#EEFAD9] dark:bg-[#58CC02]/15 border border-[#58CC02]/40 text-[#3E9100] dark:text-[#89E219] text-[11px] font-label font-extrabold tracking-wide">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#EEFAD9] dark:bg-[#58CC02]/15 border border-[#BFE883] dark:border-[#58CC02]/40 text-[#2E7D00] dark:text-[#89E219] text-[11px] font-label font-extrabold tracking-wide shrink-0">
                                   <Compass className="w-3 h-3" />
                                   Step 2 · 15 Min
                                 </span>
-                                <h4 className="text-sm font-display font-black text-[#1E293B] dark:text-white">
+                                <h4 className="text-sm sm:text-base font-display font-extrabold text-[#1E2E4A] dark:text-white leading-snug">
                                   Coach Mark’s Recommended Openings
                                 </h4>
                               </div>
-                              <span className="text-[11px] font-mono font-bold text-[#46A302] dark:text-[#58CC02]">
+                              <span className="text-[11px] font-label font-bold text-[#2E7D00] dark:text-[#58CC02] shrink-0">
                                 Tailored to your repertoire
                               </span>
                             </div>
@@ -2083,26 +2115,26 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                                       damping: 24,
                                       delay: idx * 0.06,
                                     }}
-                                    whileHover={{ y: -4 }}
-                                    className={`group rounded-2xl bg-white dark:bg-[#141C22] border-2 border-b-4 p-4 flex flex-col justify-between gap-3 min-w-0 shadow-xs transition-colors ${
+                                    whileHover={{ y: -3 }}
+                                    className={`group rounded-[20px] bg-white dark:bg-[#23272C] border border-b-[4px] p-3.5 sm:p-4 flex flex-col justify-between gap-3 min-w-0 shadow-xs transition-colors ${
                                       done
-                                        ? 'border-[#58CC02] dark:border-[#58CC02]/60'
-                                        : 'border-[#E5E5E5] dark:border-[#25323C] hover:border-[#58CC02]/70'
+                                        ? 'border-[#7EC932] border-b-[#2E9E44] dark:border-[#58CC02]/60'
+                                        : 'border-[#E6DFD1] border-b-[#D5CDBD] dark:border-[#343940] dark:border-b-[#14171A] hover:border-[#2E9E44]/70'
                                     }`}
                                   >
-                                    <div className="space-y-2 min-w-0">
+                                    <div className="space-y-2.5 min-w-0">
                                       <div className="flex items-center justify-between gap-2">
                                         <span
-                                          className={`px-2 py-0.5 rounded-lg text-[10px] font-mono font-black ${
+                                          className={`text-[11px] font-label font-extrabold ${
                                             op.side === 'White'
-                                              ? 'bg-[#E8F7FE] dark:bg-[#1CB0F6]/20 text-[#1899D6] dark:text-[#38BDF8]'
-                                              : 'bg-[#F3E8FF] dark:bg-[#CE82FF]/20 text-[#9333EA] dark:text-[#CE82FF]'
+                                              ? 'text-[#1D5EC9] dark:text-[#7AB3FF]'
+                                              : 'text-[#6D42E6] dark:text-[#C4B5FD]'
                                           }`}
                                         >
                                           {op.side} · {op.eco}
                                         </span>
                                         {done && (
-                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#EEFAD9] dark:bg-[#58CC02]/20 text-[#3E9100] dark:text-[#89E219] text-[10px] font-mono font-black">
+                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#EEFAD9] dark:bg-[#58CC02]/20 text-[#2E7D00] dark:text-[#89E219] text-[10px] font-label font-extrabold">
                                             <CheckCircle2 className="w-3 h-3" />
                                             +15 XP
                                           </span>
@@ -2110,7 +2142,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                                       </div>
 
                                       {/* Mini 8x8 Chessboard Preview */}
-                                      <div className="w-full max-w-[168px] mx-auto rounded-xl overflow-hidden border-2 border-[#E5E5E5] dark:border-[#2C3741] shadow-xs pointer-events-none select-none">
+                                      <div className="w-full max-w-[168px] mx-auto rounded-xl overflow-hidden border border-[#DCD5C6] dark:border-[#2E333B] shadow-xs pointer-events-none select-none">
                                         <ChessBoard
                                           fen={preview.fen}
                                           flipped={op.side === 'Black'}
@@ -2120,17 +2152,17 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                                         />
                                       </div>
 
-                                      <div className="text-xs font-display font-black text-[#1E293B] dark:text-white break-words">
+                                      <div className="text-sm font-display font-extrabold text-[#1E2E4A] dark:text-white break-words">
                                         {op.name}
                                       </div>
-                                      <div className="text-[11px] font-mono font-bold text-[#3E9100] dark:text-[#89E219] bg-[#EEFAD9]/80 dark:bg-[#58CC02]/15 rounded-xl px-2.5 py-1.5 break-words">
+                                      <div className="text-[11px] font-mono font-bold text-[#2E7D00] dark:text-[#89E219] bg-[#F3F8EB] dark:bg-[#58CC02]/12 border border-[#DCF0BD] dark:border-[#58CC02]/25 rounded-xl px-2.5 py-1.5 break-words">
                                         {op.moves}
                                       </div>
-                                      <p className="text-[11px] font-semibold text-[#64748B] dark:text-[#98A4AF] leading-relaxed break-words">
+                                      <p className="text-xs font-medium text-[#526075] dark:text-[#98A4AF] leading-relaxed break-words">
                                         {op.reason}
                                       </p>
-                                      <p className="text-[11px] font-medium text-[#334155] dark:text-[#CBD5E1] leading-relaxed break-words">
-                                        <strong className="text-[#1E293B] dark:text-white">Plan:</strong> {op.keyIdea}
+                                      <p className="text-xs font-medium text-[#334155] dark:text-[#CBD5E1] leading-relaxed break-words">
+                                        <strong className="text-[#1E2E4A] dark:text-white">Plan:</strong> {op.keyIdea}
                                       </p>
                                     </div>
 
@@ -2153,7 +2185,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                                           onOpenFullWorkspace: onStudyPgn ? () => onStudyPgn(op.samplePgn) : undefined,
                                         });
                                       }}
-                                      className="w-full py-2.5 px-3 rounded-2xl bg-[#58CC02] hover:bg-[#4EC000] border-2 border-[#46A302] border-b-4 border-b-[#46A302] active:translate-y-[3px] active:border-b-0 text-white text-xs font-display font-black inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                                      className="w-full min-h-[44px] py-2.5 px-3 rounded-[14px] bg-[#2E9E44] hover:bg-[#258739] border-b-[4px] border-b-[#1C672B] active:translate-y-[2px] text-white text-xs font-display font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-transform"
                                     >
                                       <span>Practice on Board →</span>
                                     </button>
@@ -2172,19 +2204,19 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -8 }}
                             transition={{ type: 'spring', stiffness: 350, damping: 24, delay: 0.1 }}
-                            className="space-y-3 pt-3 border-t-2 border-[#E5E5E5] dark:border-[#2C3741]"
+                            className="space-y-3 pt-4 border-t border-[#DED6C5] dark:border-[#2E333B]"
                           >
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex items-center gap-2.5">
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FFF9DF] dark:bg-[#FFC800]/15 border border-[#E5B400]/50 text-[#A67C00] dark:text-[#FFC800] text-[11px] font-label font-extrabold tracking-wide">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FFF6E5] dark:bg-[#FFC800]/15 border border-[#FFE0A3] dark:border-[#E5B400]/40 text-[#A66500] dark:text-[#FFC800] text-[11px] font-label font-extrabold tracking-wide shrink-0">
                                   <Crown className="w-3 h-3" />
                                   Step 3 · 15 Min
                                 </span>
-                                <h4 className="text-sm font-display font-black text-[#1E293B] dark:text-white">
+                                <h4 className="text-sm sm:text-base font-display font-extrabold text-[#1E2E4A] dark:text-white leading-snug">
                                   Study Popular Master Games
                                 </h4>
                               </div>
-                              <span className="text-[11px] font-mono font-bold text-[#9333EA] dark:text-[#CE82FF]">
+                              <span className="text-[11px] font-label font-bold text-[#6D42E6] dark:text-[#C4B5FD] shrink-0">
                                 Interactive Game Walkthrough
                               </span>
                             </div>
@@ -2204,37 +2236,37 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                                       damping: 24,
                                       delay: idx * 0.06,
                                     }}
-                                    whileHover={{ y: -4 }}
-                                    className={`group rounded-2xl bg-white dark:bg-[#141C22] border-2 border-b-4 p-4 flex flex-col justify-between gap-3 min-w-0 shadow-xs transition-colors ${
+                                    whileHover={{ y: -3 }}
+                                    className={`group rounded-[20px] bg-white dark:bg-[#23272C] border border-b-[4px] p-3.5 sm:p-4 flex flex-col justify-between gap-3 min-w-0 shadow-xs transition-colors ${
                                       done
-                                        ? 'border-[#58CC02] dark:border-[#58CC02]/60'
-                                        : 'border-[#E5E5E5] dark:border-[#25323C] hover:border-[#FFC800]'
+                                        ? 'border-[#7EC932] border-b-[#2E9E44] dark:border-[#58CC02]/60'
+                                        : 'border-[#E6DFD1] border-b-[#D5CDBD] dark:border-[#343940] dark:border-b-[#14171A] hover:border-[#E5A800]'
                                     }`}
                                   >
                                     <div className="space-y-1.5 min-w-0">
                                       <div className="flex items-center justify-between gap-2">
-                                        <span className="px-2 py-0.5 rounded-lg bg-[#FEF3C7] dark:bg-[#FFC800]/20 text-[#9A6E00] dark:text-[#FFC800] text-[10px] font-mono font-black">
-                                          {gm.year}
+                                        <span className="text-[11px] font-label font-extrabold tabular-nums text-[#B45309] dark:text-[#FFC800]">
+                                          Classic · {gm.year}
                                         </span>
                                         {done ? (
-                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#EEFAD9] dark:bg-[#58CC02]/20 text-[#3E9100] dark:text-[#89E219] text-[10px] font-mono font-black">
+                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#EEFAD9] dark:bg-[#58CC02]/20 text-[#2E7D00] dark:text-[#89E219] text-[10px] font-label font-extrabold">
                                             <CheckCircle2 className="w-3 h-3" />
                                             +15 XP
                                           </span>
                                         ) : (
-                                          <Sparkles className="w-4 h-4 text-[#CE82FF] shrink-0" />
+                                          <Sparkles className="w-4 h-4 text-[#6D42E6] dark:text-[#C4B5FD] shrink-0" />
                                         )}
                                       </div>
-                                      <div className="text-xs font-display font-black text-[#1E293B] dark:text-white break-words">
+                                      <div className="text-sm font-display font-extrabold text-[#1E2E4A] dark:text-white break-words">
                                         {gm.title}
                                       </div>
-                                      <div className="text-[11px] font-bold text-[#1CB0F6] break-words">
+                                      <div className="text-xs font-bold text-[#1D5EC9] dark:text-[#7AB3FF] break-words">
                                         {gm.players}
                                       </div>
-                                      <div className="text-[11px] font-mono font-semibold text-[#64748B] dark:text-[#94A3B8] break-words">
+                                      <div className="text-[11px] font-label font-semibold text-[#64748B] dark:text-[#94A3B8] break-words">
                                         {gm.opening} · {gm.theme}
                                       </div>
-                                      <p className="text-[11px] font-semibold text-[#64748B] dark:text-[#98A4AF] leading-relaxed break-words">
+                                      <p className="text-xs font-medium text-[#526075] dark:text-[#98A4AF] leading-relaxed break-words">
                                         {gm.whyStudy}
                                       </p>
                                     </div>
@@ -2257,7 +2289,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                                           onOpenFullWorkspace: onStudyPgn ? () => onStudyPgn(gm.pgn) : undefined,
                                         });
                                       }}
-                                      className="w-full py-2.5 px-3 rounded-2xl bg-[#FFC800] hover:bg-[#FFD324] border-2 border-[#E5B400] border-b-4 border-b-[#E5B400] active:translate-y-[3px] active:border-b-0 text-[#3B2600] text-xs font-display font-black inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                                      className="w-full min-h-[44px] py-2.5 px-3 rounded-[14px] bg-[#FFC800] hover:bg-[#FFD324] border-b-[4px] border-b-[#C99A00] active:translate-y-[2px] text-[#3B2600] text-xs font-display font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-transform"
                                     >
                                       <span>Replay in Game Review →</span>
                                     </button>
@@ -2273,149 +2305,160 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                 })()}
               </div>
 
-              {/* Right Rail: Ongoing Lesson, Grades with Circular Badges, Inbox Card (col-span-4) */}
-              <div className="xl:col-span-4 min-w-0 space-y-6">
-                {/* Ongoing Lesson / Audio Session Card */}
-                <div className="rounded-2xl bg-[#FAFBFD] dark:bg-[#1A232B] border-2 border-[#E5E9EE] dark:border-[#2D3843] overflow-hidden shadow-xs space-y-3">
-                  <div className="p-4 border-b border-[#EEF2F6] dark:border-[#2C3741] flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-display font-black text-[#1E293B] dark:text-white">
-                      Ongoing Lesson
-                    </h3>
-                    <span className="text-xs font-mono font-bold text-[#64748B] dark:text-[#98A4AF]">
+              {/* Right Rail: 3D Clay Audio Debrief, Clay Ratings, Mistake Radar, Style Bot Card (col-span-4) */}
+              <div className="xl:col-span-4 min-w-0 space-y-5">
+                {/* Ongoing Lesson / 3D Clay Audio Debrief Studio */}
+                <div className={`${CLAY_CARD_CLASS} overflow-hidden space-y-3`}>
+                  <div className="p-4 border-b border-[#EFEBE0] dark:border-[#2E333B] flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-lg bg-white p-0.5 border border-[#E5DFD2] shadow-2xs inline-flex items-center justify-center">
+                        <img src="/icons/rail/progress.webp" alt="" className="w-full h-full object-contain" draggable={false} />
+                      </span>
+                      <h3 className="text-sm font-display font-extrabold text-[#1E2E4A] dark:text-white">
+                        Ongoing Lesson
+                      </h3>
+                    </div>
+                    <span className="text-[11px] font-label font-bold text-[#64748B] dark:text-[#98A4AF]">
                       Audio Session
                     </span>
                   </div>
 
                   <div className="px-4 space-y-3">
-                    <div className="relative aspect-video rounded-xl overflow-hidden bg-black/80 flex items-center justify-center">
+                    <div className="relative aspect-video rounded-[16px] overflow-hidden bg-[#1D2430] border border-[#E6DFD1] dark:border-[#343940] flex items-center justify-center">
                       <img
-                        src={COACH_MARK_AVATAR}
-                        alt="Coach Mark"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover opacity-85"
+                        src={clayCoachDebriefImg}
+                        alt="Coach Mark 3D Clay Study Desk"
+                        className="w-full h-full object-cover"
+                        draggable={false}
                       />
-                      <div className="absolute inset-0 bg-black/35 flex items-center justify-center">
+                      <div className="absolute inset-0 bg-[#101828]/28 flex items-center justify-center">
                         <button
+                          type="button"
                           onClick={handleSpeakGuide}
-                          className="w-12 h-12 rounded-full bg-white/95 hover:bg-white text-[#1E293B] flex items-center justify-center shadow-lg cursor-pointer transition-transform hover:scale-105"
+                          className="w-13 h-13 rounded-full bg-white/95 hover:bg-white text-[#1E2E4A] flex items-center justify-center shadow-[0_6px_18px_rgba(16,24,40,0.35)] border-b-[3px] border-b-[#D2CBB9] cursor-pointer transition-transform hover:scale-105 active:translate-y-[1px]"
                           aria-label="Toggle Coach Mark Audio Guide"
                         >
                           {isSpeakingGuide ? (
-                            <StopIcon className="w-5 h-5 fill-current text-[#C41C1C]" />
+                            <StopIcon className="w-5 h-5 fill-current text-[#D64545]" />
                           ) : (
-                            <Volume2 className="w-5 h-5 text-[#58CC02]" />
+                            <Volume2 className="w-5 h-5 text-[#2E9E44]" />
                           )}
                         </button>
                       </div>
                     </div>
 
                     <div>
-                      <div className="text-base font-display font-black text-[#1E293B] dark:text-white">
+                      <div className="text-base font-display font-extrabold text-[#1E2E4A] dark:text-white">
                         Coach Mark Audio Debrief
                       </div>
-                      <div className="text-xs font-bold text-[#64748B] dark:text-[#98A4AF] mt-0.5 break-words">
+                      <div className="text-xs font-medium text-[#526075] dark:text-[#98A4AF] mt-0.5 break-words">
                         Deep voice tactical analysis of your critical moments
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-[#EEF2F6] dark:border-[#2C3741] flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-bold text-[#64748B] dark:text-[#98A4AF] pb-3">
-                      <span>Status:</span>
-                      <span className="inline-flex items-center gap-1.5 text-[#58CC02] font-black">
-                        <span className="w-2 h-2 rounded-full bg-[#58CC02] animate-pulse" />
+                    <div className="pt-2 border-t border-[#EFEBE0] dark:border-[#2E333B] flex flex-wrap items-center justify-between gap-2 text-xs font-label font-bold text-[#64748B] dark:text-[#98A4AF] pb-3.5">
+                      <span>Status</span>
+                      <span className="inline-flex items-center gap-1.5 text-[#2E9E44] font-extrabold">
+                        <span className="w-2 h-2 rounded-full bg-[#2E9E44] animate-pulse" />
                         {isSpeakingGuide ? 'Playing Audio' : 'Ready to Listen'}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Grades / Performance Scores with Circular Badges */}
-                <div className="rounded-2xl bg-[#FAFBFD] dark:bg-[#1A232B] border-2 border-[#E5E9EE] dark:border-[#2D3843] p-4 sm:p-5 space-y-3 shadow-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF2F6] dark:border-[#2C3741] pb-2">
-                    <h3 className="text-sm font-display font-black text-[#1E293B] dark:text-white">
-                      Grades & Ratings
-                    </h3>
-                    <span className="text-xs font-mono font-bold text-[#64748B] dark:text-[#98A4AF]">
+                {/* Grades / Performance Scores with Sidebar-Matched 3D Clay Icons */}
+                <div className={`${CLAY_CARD_CLASS} p-4 sm:p-5 space-y-3`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEBE0] dark:border-[#2E333B] pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-lg bg-white p-0.5 border border-[#E5DFD2] shadow-2xs inline-flex items-center justify-center">
+                        <img src="/icons/rail/fide.webp" alt="" className="w-full h-full object-contain" draggable={false} />
+                      </span>
+                      <h3 className="text-sm font-display font-extrabold text-[#1E2E4A] dark:text-white">
+                        Grades &amp; Ratings
+                      </h3>
+                    </div>
+                    <span className="text-[11px] font-label font-bold text-[#64748B] dark:text-[#98A4AF]">
                       Live Standing
                     </span>
                   </div>
 
                   <div className="space-y-2.5">
                     {/* Rapid */}
-                    <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white dark:bg-[#141C22] border border-[#E5E9EE] dark:border-[#25323C]">
+                    <div className="flex items-center justify-between gap-3 p-3 rounded-[16px] bg-[#F7F5EE] dark:bg-[#14171A] border border-[#EAE3D3] dark:border-[#2B3037]">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-[#EEFAD9] dark:bg-[#58CC02]/20 flex items-center justify-center text-[#3E9100] dark:text-[#89E219] shrink-0">
-                          <Clock className="w-4 h-4" />
+                        <div className={`${CLAY_MEDALLION_CLASS} w-10 h-10 p-1`}>
+                          <img src={clayClockRapidImg} alt="" className="w-full h-full object-contain" draggable={false} />
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-display font-black text-[#1E293B] dark:text-white truncate">
+                          <div className="text-xs font-display font-extrabold text-[#1E2E4A] dark:text-white truncate">
                             Rapid Chess
                           </div>
-                          <div className="text-[11px] font-mono text-[#64748B] dark:text-[#98A4AF] truncate">
+                          <div className="text-[11px] font-mono tabular-nums text-[#64748B] dark:text-[#98A4AF] truncate">
                             Peak {stats?.chess_rapid?.best?.rating ?? '—'}
                           </div>
                         </div>
                       </div>
-                      <div className="min-w-[3.25rem] h-10 px-2 rounded-full border-3 border-[#58CC02] bg-[#EEFAD9]/50 dark:bg-[#58CC02]/15 flex items-center justify-center font-mono font-black text-xs text-[#3E9100] dark:text-[#89E219] shrink-0">
+                      <div className="min-w-[3.4rem] h-10 px-2.5 rounded-full border-2 border-[#2E9E44] bg-[#EEFAD9] dark:bg-[#2E9E44]/15 flex items-center justify-center font-mono tabular-nums font-black text-xs text-[#1F7530] dark:text-[#4ADE80] shrink-0">
                         {stats?.chess_rapid?.last?.rating ?? '—'}
                       </div>
                     </div>
 
                     {/* Blitz */}
-                    <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white dark:bg-[#141C22] border border-[#E5E9EE] dark:border-[#25323C]">
+                    <div className="flex items-center justify-between gap-3 p-3 rounded-[16px] bg-[#F7F5EE] dark:bg-[#14171A] border border-[#EAE3D3] dark:border-[#2B3037]">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-[#E8F7FE] dark:bg-[#1CB0F6]/20 flex items-center justify-center text-[#0284C7] dark:text-[#38BDF8] shrink-0">
-                          <Zap className="w-4 h-4" />
+                        <div className={`${CLAY_MEDALLION_CLASS} w-10 h-10 p-1`}>
+                          <img src="/icons/rail/rush.webp" alt="" className="w-full h-full object-contain" draggable={false} />
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-display font-black text-[#1E293B] dark:text-white truncate">
+                          <div className="text-xs font-display font-extrabold text-[#1E2E4A] dark:text-white truncate">
                             Blitz Chess
                           </div>
-                          <div className="text-[11px] font-mono text-[#64748B] dark:text-[#98A4AF] truncate">
+                          <div className="text-[11px] font-mono tabular-nums text-[#64748B] dark:text-[#98A4AF] truncate">
                             Peak {stats?.chess_blitz?.best?.rating ?? '—'}
                           </div>
                         </div>
                       </div>
-                      <div className="min-w-[3.25rem] h-10 px-2 rounded-full border-3 border-[#1CB0F6] bg-[#E8F7FE]/50 dark:bg-[#1CB0F6]/15 flex items-center justify-center font-mono font-black text-xs text-[#0284C7] dark:text-[#38BDF8] shrink-0">
+                      <div className="min-w-[3.4rem] h-10 px-2.5 rounded-full border-2 border-[#1D5EC9] bg-[#E8F3FF] dark:bg-[#1D5EC9]/20 flex items-center justify-center font-mono tabular-nums font-black text-xs text-[#1D5EC9] dark:text-[#7AB3FF] shrink-0">
                         {stats?.chess_blitz?.last?.rating ?? '—'}
                       </div>
                     </div>
 
                     {/* Bullet */}
-                    <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white dark:bg-[#141C22] border border-[#E5E9EE] dark:border-[#25323C]">
+                    <div className="flex items-center justify-between gap-3 p-3 rounded-[16px] bg-[#F7F5EE] dark:bg-[#14171A] border border-[#EAE3D3] dark:border-[#2B3037]">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-[#FEF3C7] dark:bg-[#D97706]/20 flex items-center justify-center text-[#D97706] dark:text-[#FBBF24] shrink-0">
-                          <Rocket className="w-4 h-4" />
+                        <div className={`${CLAY_MEDALLION_CLASS} w-10 h-10 p-1`}>
+                          <img src="/icons/rail/training.webp" alt="" className="w-full h-full object-contain" draggable={false} />
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-display font-black text-[#1E293B] dark:text-white truncate">
+                          <div className="text-xs font-display font-extrabold text-[#1E2E4A] dark:text-white truncate">
                             Bullet Chess
                           </div>
-                          <div className="text-[11px] font-mono text-[#64748B] dark:text-[#98A4AF] truncate">
+                          <div className="text-[11px] font-mono tabular-nums text-[#64748B] dark:text-[#98A4AF] truncate">
                             Peak {stats?.chess_bullet?.best?.rating ?? '—'}
                           </div>
                         </div>
                       </div>
-                      <div className="min-w-[3.25rem] h-10 px-2 rounded-full border-3 border-[#FF9600] bg-[#FEF3C7]/50 dark:bg-[#FF9600]/15 flex items-center justify-center font-mono font-black text-xs text-[#D97706] dark:text-[#FBBF24] shrink-0">
+                      <div className="min-w-[3.4rem] h-10 px-2.5 rounded-full border-2 border-[#D97706] bg-[#FFF6E5] dark:bg-[#D97706]/20 flex items-center justify-center font-mono tabular-nums font-black text-xs text-[#B45309] dark:text-[#FBBF24] shrink-0">
                         {stats?.chess_bullet?.last?.rating ?? '—'}
                       </div>
                     </div>
 
                     {/* Combat Win Rate */}
-                    <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white dark:bg-[#141C22] border border-[#E5E9EE] dark:border-[#25323C]">
+                    <div className="flex items-center justify-between gap-3 p-3 rounded-[16px] bg-[#F7F5EE] dark:bg-[#14171A] border border-[#EAE3D3] dark:border-[#2B3037]">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-[#EDE9FE] dark:bg-[#7C3AED]/20 flex items-center justify-center text-[#7C3AED] dark:text-[#A78BFA] shrink-0">
-                          <Trophy className="w-4 h-4" />
+                        <div className={`${CLAY_MEDALLION_CLASS} w-10 h-10 p-1`}>
+                          <img src={clayTrophyShieldImg} alt="" className="w-full h-full object-contain" draggable={false} />
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-display font-black text-[#1E293B] dark:text-white truncate">
+                          <div className="text-xs font-display font-extrabold text-[#1E2E4A] dark:text-white truncate">
                             Combat Win Rate
                           </div>
-                          <div className="text-[11px] font-mono text-[#64748B] dark:text-[#98A4AF] truncate">
+                          <div className="text-[11px] font-label text-[#64748B] dark:text-[#98A4AF] truncate tabular-nums">
                             {studyReport.gamesStudied} Game Accuracy
                           </div>
                         </div>
                       </div>
-                      <div className="min-w-[3.25rem] h-10 px-2 rounded-full border-3 border-[#8B5CF6] bg-[#EDE9FE]/50 dark:bg-[#8B5CF6]/15 flex items-center justify-center font-mono font-black text-xs text-[#7C3AED] dark:text-[#A78BFA] shrink-0">
+                      <div className="min-w-[3.4rem] h-10 px-2.5 rounded-full border-2 border-[#6D42E6] bg-[#F2ECFF] dark:bg-[#6D42E6]/20 flex items-center justify-center font-mono tabular-nums font-black text-xs text-[#5B2DD6] dark:text-[#C4B5FD] shrink-0">
                         {studyReport.winRate}%
                       </div>
                     </div>
@@ -2423,12 +2466,17 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                 </div>
 
                 {/* Phase Breakdown Card */}
-                <div className="rounded-2xl bg-[#FAFBFD] dark:bg-[#1A232B] border-2 border-[#E5E9EE] dark:border-[#2D3843] p-4 sm:p-5 space-y-3 shadow-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF2F6] dark:border-[#2C3741] pb-2">
-                    <h3 className="text-sm font-display font-black text-[#1E293B] dark:text-white">
-                      Phase Mistake Radar
-                    </h3>
-                    <span className="text-xs font-mono font-bold text-[#FF9600]">
+                <div className={`${CLAY_CARD_CLASS} p-4 sm:p-5 space-y-3`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEBE0] dark:border-[#2E333B] pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-lg bg-white p-0.5 border border-[#E5DFD2] shadow-2xs inline-flex items-center justify-center">
+                        <img src="/icons/rail/tools.webp" alt="" className="w-full h-full object-contain" draggable={false} />
+                      </span>
+                      <h3 className="text-sm font-display font-extrabold text-[#1E2E4A] dark:text-white">
+                        Phase Mistake Radar
+                      </h3>
+                    </div>
+                    <span className="text-xs font-label font-extrabold text-[#D97706]">
                       {studyReport.mostMistakePhase} Focus
                     </span>
                   </div>
@@ -2439,17 +2487,17 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                       return (
                         <div key={ph} className="space-y-1">
                           <div className="flex items-center justify-between text-xs font-bold">
-                            <span className="text-[#1E293B] dark:text-white">{ph}</span>
-                            <span className="font-mono text-[#64748B] dark:text-[#98A4AF]">
+                            <span className="text-[#1E2E4A] dark:text-white">{ph}</span>
+                            <span className="font-mono tabular-nums text-[#64748B] dark:text-[#98A4AF]">
                               {pStats?.mistakes ?? 0} slips ({pct}%)
                             </span>
                           </div>
-                          <div className="h-2 w-full rounded-full bg-[#E5E7EB] dark:bg-[#141C22] overflow-hidden">
+                          <div className="h-2.5 w-full rounded-full bg-[#ECE7DA] dark:bg-[#14171A] overflow-hidden p-0.5">
                             <div
                               className={`h-full rounded-full ${
-                                ph === studyReport.mostMistakePhase ? 'bg-[#FF9600]' : 'bg-[#58CC02]'
+                                ph === studyReport.mostMistakePhase ? 'bg-[#E5A800]' : 'bg-[#2E9E44]'
                               }`}
-                              style={{ width: `${Math.max(4, pct)}%` }}
+                              style={{ width: `${Math.max(6, pct)}%` }}
                             />
                           </div>
                         </div>
@@ -2459,29 +2507,35 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                 </div>
 
                 {/* Coach's Inbox Card */}
-                <div className="rounded-2xl bg-[#FAFBFD] dark:bg-[#1A232B] border-2 border-[#E5E9EE] dark:border-[#2D3843] p-4 sm:p-5 space-y-3 shadow-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF2F6] dark:border-[#2C3741] pb-2">
-                    <h3 className="text-sm font-display font-black text-[#1E293B] dark:text-white">
-                      Coach's Inbox
-                    </h3>
-                    <span className="text-[11px] font-mono font-black text-[#58CC02]">
+                <div className={`${CLAY_CARD_CLASS} p-4 sm:p-5 space-y-3`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEBE0] dark:border-[#2E333B] pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-lg bg-white p-0.5 border border-[#E5DFD2] shadow-2xs inline-flex items-center justify-center">
+                        <img src="/icons/rail/play-bots.webp" alt="" className="w-full h-full object-contain" draggable={false} />
+                      </span>
+                      <h3 className="text-sm font-display font-extrabold text-[#1E2E4A] dark:text-white">
+                        Coach&apos;s Inbox
+                      </h3>
+                    </div>
+                    <span className="text-[11px] font-label font-extrabold text-[#2E9E44]">
                       Actionable Tip
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-white dark:bg-[#141C22] border border-[#E5E9EE] dark:border-[#25323C]">
+                  <div className="flex items-center justify-between gap-3 p-3.5 rounded-[16px] bg-[#F7F5EE] dark:bg-[#14171A] border border-[#EAE3D3] dark:border-[#2B3037]">
                     <div className="min-w-0 space-y-0.5">
-                      <div className="text-xs font-display font-black text-[#1E293B] dark:text-white">
+                      <div className="text-xs font-display font-extrabold text-[#1E2E4A] dark:text-white">
                         Challenge your Style Bot!
                       </div>
-                      <p className="text-[11px] font-semibold text-[#64748B] dark:text-[#98A4AF] leading-tight break-words">
+                      <p className="text-[11px] font-medium text-[#526075] dark:text-[#98A4AF] leading-relaxed break-words">
                         Practice against your personalized style bot or test your openings.
                       </p>
                     </div>
                     {onChallengePlayer && profile?.username && (
                       <button
+                        type="button"
                         onClick={() => onChallengePlayer(profile.username)}
-                        className="w-8 h-8 rounded-full bg-[#1E293B] dark:bg-white text-white dark:text-[#1E293B] flex items-center justify-center shrink-0 hover:scale-105 transition-transform cursor-pointer"
+                        className="w-10 h-10 rounded-[12px] bg-[#1D5EC9] hover:bg-[#174DA8] border-b-[3px] border-b-[#10377B] text-white flex items-center justify-center shrink-0 active:translate-y-[1px] transition-transform cursor-pointer"
                         aria-label="Challenge Bot"
                       >
                         <ChevronRight className="w-4 h-4" />
@@ -2501,7 +2555,6 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
               {/* 4 Clay Rating Sparkline Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
                 {ratingCards.map((card) => {
-                  const Icon = card.icon;
                   const series = studyReport?.ratingSeries[card.key] ?? [];
                   const delta =
                     series.length >= 2 ? series[series.length - 1] - series[0] : null;
@@ -2509,17 +2562,22 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                   return (
                     <div
                       key={card.key}
-                      className="bg-white dark:bg-[#282b2e] rounded-[24px] dark:rounded-[20px] p-3.5 sm:p-4 border border-white/85 dark:border-[#36393d] shadow-[0_14px_30px_-14px_rgba(20,38,74,0.28)] dark:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.48)] flex flex-col justify-between gap-2.5 min-w-0"
+                      className={`${CLAY_PANEL_CLASS} p-3.5 sm:p-4 flex flex-col justify-between gap-3 min-w-0`}
                     >
                       <div className="flex items-start gap-2.5 min-w-0">
-                        <div className="p-2 rounded-[14px] bg-[#F7F5EE] dark:bg-[#1C1F23] border border-white/80 dark:border-[#34383D] shrink-0">
-                          <Icon className={`w-4 h-4 sm:w-5 sm:h-5 ${card.iconColor}`} />
+                        <div className={`${CLAY_MEDALLION_CLASS} w-10 h-10 p-1`}>
+                          <img
+                            src={card.clayIcon}
+                            alt=""
+                            className="w-full h-full object-contain rounded-[10px]"
+                            draggable={false}
+                          />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-[11px] sm:text-xs font-display font-bold text-[#64748B] dark:text-[#8E949C] truncate">
+                          <div className="text-[11px] sm:text-xs font-label font-extrabold uppercase tracking-wide text-[#526075] dark:text-[#98A4AF] truncate">
                             {card.label}
                           </div>
-                          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0">
+                          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0 mt-0.5">
                             <span className="text-lg sm:text-xl font-display font-extrabold tabular-nums text-[#1E2E4A] dark:text-[#F8FAFC]">
                               {card.rating ?? '—'}
                             </span>
@@ -2536,7 +2594,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                         </div>
                       </div>
 
-                      <div className="rounded-[12px] bg-[#F7F5EE] dark:bg-[#1C1F23] px-1.5 py-1">
+                      <div className="rounded-[14px] bg-white dark:bg-[#191C20] border border-[#E6DFD0] dark:border-[#2E333A] px-2 py-1.5 shadow-[inset_0_2px_4px_rgba(20,38,74,0.06)]">
                         <RatingSparkline values={series} strokeColor={card.strokeColor} />
                       </div>
                     </div>
@@ -2546,12 +2604,21 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
 
               {/* Active Daily Games (if any) */}
               {dailyGames.length > 0 && (
-                <div className="bg-white dark:bg-[#282b2e] rounded-[26px] dark:rounded-[20px] p-4 sm:p-5 border border-white/85 dark:border-[#36393d] shadow-[0_14px_30px_-14px_rgba(20,38,74,0.28)] dark:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.48)] space-y-3.5">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-base font-display font-extrabold text-[#1E2E4A] dark:text-[#F8FAFC] flex items-center gap-2">
-                      <Gamepad2 className="w-4 h-4 text-[#1D5EC9]" />
-                      <span>Daily Games ({dailyGames.length})</span>
-                    </h2>
+                <div className={`${CLAY_PANEL_CLASS} p-4 sm:p-5 space-y-3.5`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className={`${CLAY_MEDALLION_CLASS} w-9 h-9 p-1`}>
+                        <img
+                          src="/icons/rail/openings.webp"
+                          alt=""
+                          className="w-full h-full object-contain"
+                          draggable={false}
+                        />
+                      </div>
+                      <h2 className="text-base font-display font-extrabold text-[#1E2E4A] dark:text-[#F8FAFC]">
+                        Daily Games ({dailyGames.length})
+                      </h2>
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                     {dailyGames.slice(0, 4).map((dg) => {
@@ -2567,7 +2634,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                           href={dg.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="group rounded-[18px] overflow-hidden border border-[#E5E0D4] dark:border-[#36393d] bg-[#F7F5EE] dark:bg-[#1C1F23] hover:border-[#1D5EC9] transition-colors shadow-[0_6px_14px_-10px_rgba(20,38,74,0.22)]"
+                          className="group rounded-[18px] overflow-hidden border border-[#E5DEC9] dark:border-[#343941] border-b-[4px] border-b-[#D4CCB8] dark:border-b-[#121518] bg-white dark:bg-[#191C20] hover:-translate-y-0.5 transition-transform shadow-xs"
                         >
                           <div className="pointer-events-none">
                             <ChessBoard
@@ -2596,14 +2663,14 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
 
               {/* Clay Coach Mark Study Banner */}
               {(studyingProfile || studyReport) && (
-                <div className="bg-white dark:bg-[#282b2e] rounded-[26px] dark:rounded-[20px] p-4 sm:p-5 border border-white/85 dark:border-[#36393d] shadow-[0_14px_30px_-14px_rgba(20,38,74,0.28)] dark:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.48)]">
+                <div className={`${CLAY_PANEL_CLASS} p-4 sm:p-5`}>
                   {studyingProfile ? (
                     <div className="flex items-center gap-3.5">
                       <img
                         src={COACH_MARK_AVATAR}
                         alt="Coach Mark"
                         referrerPolicy="no-referrer"
-                        className="w-12 h-12 rounded-[14px] object-cover border border-white shadow-sm shrink-0"
+                        className="w-12 h-12 rounded-[16px] object-cover border-2 border-white dark:border-[#363B43] shadow-sm shrink-0"
                       />
                       <div className="flex-1 min-w-0 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
@@ -2614,7 +2681,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                             {studyProgress.pct}%
                           </span>
                         </div>
-                        <div className="h-2.5 w-full rounded-full bg-[#EFECE4] dark:bg-[#1C1F23] overflow-hidden">
+                        <div className="h-2.5 w-full rounded-full bg-[#EFECE4] dark:bg-[#191C20] overflow-hidden">
                           <div
                             className="h-full bg-[#1D5EC9] rounded-full transition-all duration-200"
                             style={{ width: `${studyProgress.pct}%` }}
@@ -2627,10 +2694,9 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div className="flex items-start gap-3.5 min-w-0">
                           <img
-                            src={COACH_MARK_AVATAR}
-                            alt="Coach Mark"
-                            referrerPolicy="no-referrer"
-                            className="w-12 h-12 rounded-[14px] object-cover border border-[#E5E0D4] dark:border-[#3A4048] shadow-xs shrink-0"
+                            src={clayCoachDebriefImg}
+                            alt="Coach Mark Studio"
+                            className="w-16 h-12 sm:w-20 sm:h-14 rounded-[14px] object-cover border-2 border-white dark:border-[#3A4048] shadow-xs shrink-0"
                           />
                           <div className="min-w-0 space-y-1">
                             <h3 className="text-sm sm:text-base font-display font-extrabold text-[#1E2E4A] dark:text-[#F8FAFC] leading-snug">
@@ -2648,7 +2714,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                           <button
                             type="button"
                             onClick={handleSpeakGuide}
-                            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#F7F5EE] dark:bg-[#32363B] hover:bg-[#EEECE2] dark:hover:bg-[#3B4046] border border-white/90 dark:border-[#42464C] border-b-[3px] border-b-[#D5D1C5] dark:border-b-[#17191C] text-xs font-display font-extrabold text-[#1E2E4A] dark:text-[#F1F5F9] cursor-pointer whitespace-nowrap"
+                            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[14px] bg-white dark:bg-[#2E3339] hover:bg-[#F3EFE4] dark:hover:bg-[#383E46] border border-[#E6DFD0] dark:border-[#424852] border-b-[3px] border-b-[#D5CEC0] dark:border-b-[#17191C] text-xs font-display font-extrabold text-[#1E2E4A] dark:text-[#F1F5F9] cursor-pointer whitespace-nowrap active:translate-y-[1px] transition-transform"
                           >
                             {isSpeakingGuide ? <StopIcon className="w-3.5 h-3.5 fill-current shrink-0" /> : <Volume2 className="w-3.5 h-3.5 text-[#1D5EC9] shrink-0" />}
                             <span>{isSpeakingGuide ? 'Stop' : 'Hear Mark'}</span>
@@ -2656,7 +2722,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                           <button
                             type="button"
                             onClick={() => setSubTab('stats')}
-                            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#1D5EC9] hover:bg-[#174DA8] shadow-[0_3px_0_#10377B] active:translate-y-[1px] text-white text-xs font-display font-bold cursor-pointer whitespace-nowrap"
+                            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[14px] bg-[#1D5EC9] hover:bg-[#174DA8] border-b-[3px] border-b-[#10377B] active:translate-y-[1px] text-white text-xs font-display font-extrabold cursor-pointer whitespace-nowrap transition-transform"
                           >
                             <span>Full Guide</span>
                             <ChevronRight className="w-3.5 h-3.5 shrink-0" />
@@ -2669,18 +2735,28 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
               )}
 
               {/* Game History — Stacked Clay Cards on Phone, Table on Desktop */}
-              <div className="bg-white dark:bg-[#282b2e] rounded-[26px] dark:rounded-[20px] border border-white/85 dark:border-[#36393d] shadow-[0_14px_30px_-14px_rgba(20,38,74,0.28)] dark:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.48)] overflow-hidden">
-                <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-[#EFECE4] dark:border-[#36393d]">
-                  <h2 className="text-base sm:text-lg font-display font-extrabold text-[#1E2E4A] dark:text-[#F8FAFC] tracking-tight">
-                    Game History{' '}
-                    <span className="text-xs font-medium text-[#64748B] dark:text-[#8E949C] tabular-nums">
-                      ({games.length})
-                    </span>
-                  </h2>
+              <div className={`${CLAY_PANEL_CLASS} overflow-hidden`}>
+                <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-[#EAE3D3] dark:border-[#31363D] bg-white/60 dark:bg-[#1C1F24]">
+                  <div className="flex items-center gap-2.5">
+                    <div className={`${CLAY_MEDALLION_CLASS} w-9 h-9 p-1`}>
+                      <img
+                        src="/icons/rail/review.webp"
+                        alt=""
+                        className="w-full h-full object-contain"
+                        draggable={false}
+                      />
+                    </div>
+                    <h2 className="text-base sm:text-lg font-display font-extrabold text-[#1E2E4A] dark:text-[#F8FAFC] tracking-tight">
+                      Game History{' '}
+                      <span className="text-xs font-medium text-[#64748B] dark:text-[#8E949C] tabular-nums">
+                        ({games.length})
+                      </span>
+                    </h2>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setSubTab('games')}
-                    className="inline-flex items-center gap-1 text-xs font-display font-extrabold text-[#1D5EC9] dark:text-[#7AB3FF] hover:underline cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[12px] bg-white dark:bg-[#2A2F36] border border-[#E6DFD0] dark:border-[#3C424B] text-xs font-display font-extrabold text-[#1D5EC9] dark:text-[#7AB3FF] hover:bg-[#F3EFE4] dark:hover:bg-[#323841] cursor-pointer whitespace-nowrap transition-colors"
                   >
                     <span>All Games</span>
                     <ChevronRight className="w-4 h-4" />
@@ -2700,10 +2776,10 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                     <div className="sm:hidden p-3.5 space-y-2.5">
                       {renderMobileGameCards(games.slice(0, 10))}
                     </div>
-                    <div className="hidden sm:block overflow-x-auto">
+                    <div className="hidden sm:block overflow-x-auto bg-white dark:bg-[#1E2227]">
                       <table className="w-full text-left border-collapse">
                         <thead>
-                          <tr className="border-b border-[#EFECE4] dark:border-[#36393d] bg-[#F7F5EE] dark:bg-[#1C1F23] text-[11px] font-display font-bold text-[#64748B] dark:text-[#98A4AF]">
+                          <tr className="border-b border-[#EFECE4] dark:border-[#31363D] bg-[#F7F5EE] dark:bg-[#181B1F] text-[11px] font-label font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#98A4AF]">
                             <th className="py-2.5 pl-4 pr-2" aria-label="Time Control" />
                             <th className="py-2.5 pr-3">Players</th>
                             <th className="py-2.5 px-2 text-center">Result</th>
@@ -2712,7 +2788,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                             <th className="py-2.5 pl-2 pr-4 text-right hidden md:table-cell">Date</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#F2EFE7] dark:divide-[#36393d]">
+                        <tbody className="divide-y divide-[#F2EFE7] dark:divide-[#2D3239]">
                           {renderGameRows(games.slice(0, 12))}
                         </tbody>
                       </table>
@@ -2724,22 +2800,33 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
           )}
 
           {subTab === 'games' && (
-            <div className="bg-white dark:bg-[#222B33] border-2 border-[#DCE2E8] dark:border-[#2F3B45] rounded-2xl overflow-hidden shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-[#E8EDF2] dark:border-[#2F3B45] bg-[#FAFBFD] dark:bg-[#1B2228]">
-                <div className="flex items-center gap-1 p-1 bg-[#E9EEF2] dark:bg-[#12181D] rounded-xl overflow-x-auto">
-                  {(['all', 'rapid', 'blitz', 'bullet', 'daily'] as const).map((tc) => (
-                    <button
-                      key={tc}
-                      onClick={() => setTimeFilter(tc)}
-                      className={`px-2.5 py-1 text-xs font-display font-black rounded-lg capitalize transition-colors whitespace-nowrap cursor-pointer ${
-                        timeFilter === tc
-                          ? 'bg-white dark:bg-[#2A3640] text-[#1E293B] dark:text-white shadow-xs'
-                          : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#1E293B] dark:hover:text-white'
-                      }`}
-                    >
-                      {tc}
-                    </button>
-                  ))}
+            <div className={`${CLAY_PANEL_CLASS} overflow-hidden`}>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-[#EAE3D3] dark:border-[#31363D] bg-white/60 dark:bg-[#1C1F24]">
+                <div className="flex items-center gap-2.5">
+                  <div className={`${CLAY_MEDALLION_CLASS} w-9 h-9 p-1`}>
+                    <img
+                      src="/icons/rail/review.webp"
+                      alt=""
+                      className="w-full h-full object-contain"
+                      draggable={false}
+                    />
+                  </div>
+                  <div className="flex items-center gap-1 p-1 bg-[#EAE4D6] dark:bg-[#14171A] rounded-[14px] overflow-x-auto no-scrollbar">
+                    {(['all', 'rapid', 'blitz', 'bullet', 'daily'] as const).map((tc) => (
+                      <button
+                        key={tc}
+                        type="button"
+                        onClick={() => setTimeFilter(tc)}
+                        className={`min-h-[34px] px-3 py-1 text-xs font-display font-extrabold rounded-[10px] capitalize transition-all whitespace-nowrap cursor-pointer ${
+                          timeFilter === tc
+                            ? 'bg-white dark:bg-[#2B3037] text-[#1E2E4A] dark:text-white shadow-xs border-b-2 border-b-[#D5CEC0] dark:border-b-[#121417]'
+                            : 'text-[#526075] dark:text-[#94A3B8] hover:text-[#1E2E4A] dark:hover:text-white'
+                        }`}
+                      >
+                        {tc}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {archives.length > 0 && (
@@ -2752,53 +2839,72 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                     onChange={(val) => handleSelectArchive(val)}
                     ariaLabel="Select Archive Month"
                     variant="compact"
-                    className="w-[155px]"
+                    className="w-full sm:w-[165px]"
                   />
                 )}
               </div>
 
               {loadingGames ? (
-                <div className="p-8 text-center text-sm font-bold text-[#64748B] dark:text-[#98A4AF]">
-                  Loading Chess.com games...
+                <div className="p-8 text-center text-sm font-medium text-[#64748B] dark:text-[#98A4AF]">
+                  Loading games...
                 </div>
               ) : filteredGames.length === 0 ? (
-                <div className="p-8 text-center text-sm font-bold text-[#64748B] dark:text-[#98A4AF]">
+                <div className="p-8 text-center text-sm font-medium text-[#64748B] dark:text-[#98A4AF]">
                   No standard chess games found for this filter in the selected month.
                 </div>
               ) : (
-                <div className="overflow-x-auto max-h-[640px] overflow-y-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="border-b border-[#E8EDF2] dark:border-[#2F3B45] bg-[#FAFBFD] dark:bg-[#1B2228] text-[11px] font-display font-black text-[#64748B] dark:text-[#98A4AF]">
-                        <th className="py-2.5 pl-4 pr-2" aria-label="Time Control" />
-                        <th className="py-2.5 pr-3">Players</th>
-                        <th className="py-2.5 px-2 text-center">Result</th>
-                        <th className="py-2.5 px-2 text-center">Review</th>
-                        <th className="py-2.5 px-2 text-center hidden sm:table-cell">Moves</th>
-                        <th className="py-2.5 pl-2 pr-4 text-right hidden md:table-cell">Date</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#EEF2F6] dark:divide-[#2C3741]">
-                      {renderGameRows(filteredGames.slice(0, 50))}
-                    </tbody>
-                  </table>
-                </div>
+                <>
+                  <div className="sm:hidden p-3.5 space-y-2.5 max-h-[640px] overflow-y-auto">
+                    {renderMobileGameCards(filteredGames.slice(0, 40))}
+                  </div>
+                  <div className="hidden sm:block overflow-x-auto max-h-[640px] overflow-y-auto bg-white dark:bg-[#1E2227]">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#EFECE4] dark:border-[#31363D] bg-[#F7F5EE] dark:bg-[#181B1F] text-[11px] font-label font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#98A4AF]">
+                          <th className="py-2.5 pl-4 pr-2" aria-label="Time Control" />
+                          <th className="py-2.5 pr-3">Players</th>
+                          <th className="py-2.5 px-2 text-center">Result</th>
+                          <th className="py-2.5 px-2 text-center">Review</th>
+                          <th className="py-2.5 px-2 text-center hidden sm:table-cell">Moves</th>
+                          <th className="py-2.5 pl-2 pr-4 text-right hidden md:table-cell">Date</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#F2EFE7] dark:divide-[#2D3239]">
+                        {renderGameRows(filteredGames.slice(0, 50))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </div>
           )}
 
           {subTab === 'clubs' && (
-            <div className="bg-white dark:bg-[#222B33] border-2 border-[#DCE2E8] dark:border-[#2F3B45] rounded-2xl p-5 space-y-4 shadow-sm">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-display font-black text-[#1E293B] dark:text-white flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[#B33430]" />
-                  <span>Clubs ({clubs.length})</span>
-                </h2>
+            <div className={`${CLAY_PANEL_CLASS} p-5 space-y-4`}>
+              <div className="flex items-center justify-between border-b border-[#EAE3D3] dark:border-[#31363D] pb-3.5">
+                <div className="flex items-center gap-3">
+                  <div className={`${CLAY_MEDALLION_CLASS} w-10 h-10 p-1`}>
+                    <img
+                      src="/icons/rail/community.webp"
+                      alt=""
+                      className="w-full h-full object-contain"
+                      draggable={false}
+                    />
+                  </div>
+                  <div>
+                    <h2 className="text-base sm:text-lg font-display font-extrabold text-[#1E2E4A] dark:text-white">
+                      Clubs ({clubs.length})
+                    </h2>
+                    <p className="text-xs font-medium text-[#64748B] dark:text-[#98A4AF]">
+                      Communities &amp; chess squads joined by {profile?.username || inputUser}
+                    </p>
+                  </div>
+                </div>
               </div>
 
               {clubs.length === 0 ? (
-                <p className="text-sm font-bold text-[#64748B] dark:text-[#98A4AF]">
-                  This player has not joined any public Chess.com clubs yet.
+                <p className="text-sm font-medium text-[#64748B] dark:text-[#98A4AF]">
+                  This player has not joined any public clubs yet.
                 </p>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2808,26 +2914,31 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                       href={club.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-3 p-3 rounded-xl bg-[#F4F6F8] dark:bg-[#192026] border-2 border-[#DCE2E8] dark:border-[#2F3B45] hover:border-[#1CB0F6] transition-colors"
+                      className={`${CLAY_CARD_CLASS} flex items-center gap-3 p-3.5 hover:-translate-y-0.5 transition-transform`}
                     >
                       {club.icon ? (
                         <img
                           src={club.icon}
                           alt={club.name}
                           referrerPolicy="no-referrer"
-                          className="w-11 h-11 rounded-xl object-cover shrink-0 bg-white"
+                          className="w-11 h-11 rounded-[13px] object-cover shrink-0 bg-white border border-[#E6DFD0]"
                         />
                       ) : (
-                        <div className="w-11 h-11 rounded-xl bg-[#B33430] text-white flex items-center justify-center shrink-0">
-                          <Crown className="w-5 h-5" />
+                        <div className={`${CLAY_MEDALLION_CLASS} w-11 h-11 p-1.5`}>
+                          <img
+                            src="/icons/rail/fide.webp"
+                            alt=""
+                            className="w-full h-full object-contain"
+                            draggable={false}
+                          />
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <div className="text-sm font-display font-black text-[#1E293B] dark:text-white truncate">
+                        <div className="text-sm font-display font-extrabold text-[#1E2E4A] dark:text-white truncate">
                           {club.name}
                         </div>
                         {club.joined && (
-                          <div className="text-[11px] font-bold text-[#64748B] dark:text-[#98A4AF]">
+                          <div className="text-[11px] font-medium text-[#64748B] dark:text-[#98A4AF]">
                             Joined {formatShortDate(club.joined)}
                           </div>
                         )}
@@ -2845,10 +2956,15 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
         <aside className="space-y-5 min-w-0">
           {/* Player Status Card */}
           {profile && (
-            <div className="bg-white dark:bg-[#282b2e] rounded-[26px] dark:rounded-[20px] border border-white/85 dark:border-[#36393d] shadow-[0_14px_30px_-14px_rgba(20,38,74,0.28)] dark:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.48)] divide-y divide-[#EFECE4] dark:divide-[#36393d]">
+            <div className={`${CLAY_PANEL_CLASS} divide-y divide-[#EAE3D3] dark:divide-[#31363D]`}>
               <div className="p-4 flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-[14px] bg-[#F7F5EE] dark:bg-[#1C1F23] border border-white/80 dark:border-[#34383D] flex items-center justify-center shrink-0">
-                  <Crown className="w-5 h-5 text-[#B33430]" />
+                <div className={`${CLAY_MEDALLION_CLASS} w-11 h-11 p-1.5`}>
+                  <img
+                    src="/icons/rail/fide.webp"
+                    alt=""
+                    className="w-full h-full object-contain"
+                    draggable={false}
+                  />
                 </div>
                 <div className="min-w-0">
                   <div className="text-sm font-display font-extrabold text-[#1E2E4A] dark:text-[#F8FAFC]">
@@ -2867,8 +2983,13 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
               </div>
 
               <div className="p-4 flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-[14px] bg-[#F7F5EE] dark:bg-[#1C1F23] border border-white/80 dark:border-[#34383D] flex items-center justify-center shrink-0">
-                  <Gem className="w-5 h-5 text-[#1D5EC9]" />
+                <div className={`${CLAY_MEDALLION_CLASS} w-11 h-11 p-1.5`}>
+                  <img
+                    src="/icons/rail/home.webp"
+                    alt=""
+                    className="w-full h-full object-contain"
+                    draggable={false}
+                  />
                 </div>
                 <div className="min-w-0">
                   <div className="text-sm font-display font-extrabold text-[#1E2E4A] dark:text-[#F8FAFC]">
@@ -2883,19 +3004,28 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
           )}
 
           {/* 100-Game Summary Trophy Card */}
-          <div className="bg-white dark:bg-[#282b2e] rounded-[26px] dark:rounded-[20px] border border-white/85 dark:border-[#36393d] shadow-[0_14px_30px_-14px_rgba(20,38,74,0.28)] dark:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.48)] overflow-hidden">
+          <div className={`${CLAY_PANEL_CLASS} overflow-hidden`}>
             <div className="p-4 sm:p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-display font-extrabold text-[#1E2E4A] dark:text-[#F8FAFC]">
-                  100-Game Summary
-                </h3>
-                <Award className="w-4 h-4 text-[#64748B]" />
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className={`${CLAY_MEDALLION_CLASS} w-9 h-9 p-1`}>
+                    <img
+                      src={clayTrophyShieldImg}
+                      alt=""
+                      className="w-full h-full object-contain rounded-[9px]"
+                      draggable={false}
+                    />
+                  </div>
+                  <h3 className="text-base font-display font-extrabold text-[#1E2E4A] dark:text-[#F8FAFC]">
+                    100-Game Summary
+                  </h3>
+                </div>
               </div>
 
               {studyReport ? (
-                <div className="grid grid-cols-3 items-center text-center gap-2 rounded-[18px] bg-[#F7F5EE] dark:bg-[#1C1F23] p-3">
+                <div className="grid grid-cols-3 items-center text-center gap-2 rounded-[18px] bg-white dark:bg-[#191C20] border border-[#E6DFD0] dark:border-[#31363D] p-3 shadow-xs">
                   <div>
-                    <div className="text-[11px] font-medium text-[#64748B] dark:text-[#8E949C]">
+                    <div className="text-[11px] font-label font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#8E949C]">
                       Win Rate
                     </div>
                     <div className="text-xl font-display font-extrabold tabular-nums text-[#1E2E4A] dark:text-white mt-0.5">
@@ -2903,12 +3033,17 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                     </div>
                   </div>
                   <div className="flex justify-center">
-                    <div className="w-11 h-11 rounded-[14px] bg-white dark:bg-[#282b2e] shadow-xs flex items-center justify-center">
-                      <Trophy className="w-6 h-6 text-[#D9534F]" />
+                    <div className={`${CLAY_MEDALLION_CLASS} w-12 h-12 p-1`}>
+                      <img
+                        src={clayTrophyShieldImg}
+                        alt="Trophy Crest"
+                        className="w-full h-full object-contain rounded-[10px]"
+                        draggable={false}
+                      />
                     </div>
                   </div>
                   <div>
-                    <div className="text-[11px] font-medium text-[#64748B] dark:text-[#8E949C]">
+                    <div className="text-[11px] font-label font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#8E949C]">
                       Mistakes
                     </div>
                     <div className="text-xs sm:text-sm font-display font-extrabold text-[#C2410C] dark:text-[#FDBA74] mt-1 truncate">
@@ -2917,7 +3052,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="py-4 text-center text-xs font-medium text-[#64748B] dark:text-[#8E949C] rounded-[18px] bg-[#F7F5EE] dark:bg-[#1C1F23]">
+                <div className="py-4 text-center text-xs font-medium text-[#64748B] dark:text-[#8E949C] rounded-[18px] bg-white dark:bg-[#191C20] border border-[#E6DFD0] dark:border-[#31363D]">
                   {studyingProfile ? 'Studying last 100 games...' : 'Summary ready after study'}
                 </div>
               )}
@@ -2926,7 +3061,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
             <button
               type="button"
               onClick={() => setSubTab('stats')}
-              className="w-full min-h-[44px] py-2.5 px-4 border-t border-[#EFECE4] dark:border-[#36393d] hover:bg-[#F7F5EE] dark:hover:bg-[#32363B] flex items-center justify-center gap-1 text-xs font-display font-extrabold text-[#1D5EC9] dark:text-[#7AB3FF] cursor-pointer transition-colors"
+              className="w-full min-h-[44px] py-2.5 px-4 border-t border-[#EAE3D3] dark:border-[#31363D] bg-white/60 dark:bg-[#1C1F24] hover:bg-white dark:hover:bg-[#2A2F36] flex items-center justify-center gap-1 text-xs font-display font-extrabold text-[#1D5EC9] dark:text-[#7AB3FF] cursor-pointer transition-colors"
             >
               <span>See Improvement Breakdown</span>
               <ChevronRight className="w-4 h-4" />
@@ -2934,16 +3069,26 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
           </div>
 
           {/* Clubs Preview Card */}
-          <div className="bg-white dark:bg-[#282b2e] rounded-[26px] dark:rounded-[20px] border border-white/85 dark:border-[#36393d] shadow-[0_14px_30px_-14px_rgba(20,38,74,0.28)] dark:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.48)] overflow-hidden">
+          <div className={`${CLAY_PANEL_CLASS} overflow-hidden`}>
             <button
               type="button"
               onClick={() => setSubTab('clubs')}
-              className="w-full px-4 sm:px-5 py-3.5 border-b border-[#EFECE4] dark:border-[#36393d] flex items-center justify-between hover:bg-[#F7F5EE] dark:hover:bg-[#32363B] cursor-pointer transition-colors"
+              className="w-full px-4 sm:px-5 py-3.5 border-b border-[#EAE3D3] dark:border-[#31363D] bg-white/60 dark:bg-[#1C1F24] flex items-center justify-between hover:bg-white dark:hover:bg-[#2A2F36] cursor-pointer transition-colors"
             >
-              <span className="text-base font-display font-extrabold text-[#1E2E4A] dark:text-[#F8FAFC]">
-                Clubs{' '}
-                <span className="text-xs font-medium text-[#64748B] dark:text-[#8E949C] tabular-nums">
-                  ({clubs.length})
+              <span className="flex items-center gap-2.5 text-base font-display font-extrabold text-[#1E2E4A] dark:text-[#F8FAFC]">
+                <span className={`${CLAY_MEDALLION_CLASS} w-8 h-8 p-1`}>
+                  <img
+                    src="/icons/rail/community.webp"
+                    alt=""
+                    className="w-full h-full object-contain"
+                    draggable={false}
+                  />
+                </span>
+                <span>
+                  Clubs{' '}
+                  <span className="text-xs font-medium text-[#64748B] dark:text-[#8E949C] tabular-nums">
+                    ({clubs.length})
+                  </span>
                 </span>
               </span>
               <ChevronRight className="w-4 h-4 text-[#64748B]" />
@@ -2961,18 +3106,23 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                     href={club.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-3 p-2 rounded-[14px] hover:bg-[#F7F5EE] dark:hover:bg-[#1C1F23] transition-colors"
+                    className="flex items-center gap-3 p-2.5 rounded-[14px] bg-white dark:bg-[#191C20] border border-[#E6DFD0] dark:border-[#31363D] hover:border-[#1D5EC9] transition-colors"
                   >
                     {club.icon ? (
                       <img
                         src={club.icon}
                         alt={club.name}
                         referrerPolicy="no-referrer"
-                        className="w-9 h-9 rounded-lg object-cover shrink-0 bg-white"
+                        className="w-9 h-9 rounded-lg object-cover shrink-0 bg-white border border-[#E6DFD0]"
                       />
                     ) : (
-                      <div className="w-9 h-9 rounded-lg bg-[#B33430] text-white flex items-center justify-center shrink-0">
-                        <Crown className="w-4 h-4" />
+                      <div className={`${CLAY_MEDALLION_CLASS} w-9 h-9 p-1`}>
+                        <img
+                          src="/icons/rail/fide.webp"
+                          alt=""
+                          className="w-full h-full object-contain"
+                          draggable={false}
+                        />
                       </div>
                     )}
                     <div className="min-w-0">
@@ -2992,16 +3142,23 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
           </div>
 
           {/* Live Top 10 Card */}
-          <div className="bg-white dark:bg-[#282b2e] rounded-[26px] dark:rounded-[20px] border border-white/85 dark:border-[#36393d] shadow-[0_14px_30px_-14px_rgba(20,38,74,0.28)] dark:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.48)] overflow-hidden">
-            <div className="px-4 sm:px-5 py-3.5 border-b border-[#EFECE4] dark:border-[#36393d] flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <Flame className="w-4 h-4 text-[#D97706] shrink-0" />
+          <div className={`${CLAY_PANEL_CLASS} overflow-hidden`}>
+            <div className="px-4 sm:px-5 py-3.5 border-b border-[#EAE3D3] dark:border-[#31363D] bg-white/60 dark:bg-[#1C1F24] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className={`${CLAY_MEDALLION_CLASS} w-8 h-8 p-1`}>
+                  <img
+                    src="/icons/rail/fide.webp"
+                    alt=""
+                    className="w-full h-full object-contain"
+                    draggable={false}
+                  />
+                </div>
                 <h3 className="text-sm sm:text-base font-display font-extrabold text-[#1E2E4A] dark:text-[#F8FAFC] truncate">
                   Live Top 10
                 </h3>
               </div>
 
-              <div className="flex items-center gap-0.5 p-0.5 bg-[#EFECE4] dark:bg-[#1C1F23] rounded-[10px] shrink-0">
+              <div className="flex items-center gap-0.5 p-1 bg-[#EAE4D6] dark:bg-[#14171A] rounded-[11px] shrink-0">
                 {[
                   { id: 'live_blitz', label: 'Blitz' },
                   { id: 'live_rapid', label: 'Rapid' },
@@ -3023,7 +3180,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
               </div>
             </div>
 
-            <div className="divide-y divide-[#F2EFE7] dark:divide-[#36393d]">
+            <div className="divide-y divide-[#F0ECE1] dark:divide-[#2D3239] bg-white dark:bg-[#1E2227]">
               {leaderboardList.length === 0 ? (
                 <div className="p-5 text-center text-xs font-medium text-[#64748B] dark:text-[#8E949C]">
                   Loading leaderboards...
@@ -3034,7 +3191,7 @@ export const ChessComHub: React.FC<ChessComHubProps> = ({
                     key={entry.player_id}
                     type="button"
                     onClick={() => loadPlayer(entry.username, false, false, 'chesscom')}
-                    className="w-full min-h-[42px] flex items-center justify-between gap-2 px-4 sm:px-5 py-2 text-left hover:bg-[#F7F5EE] dark:hover:bg-[#1C1F23] transition-colors cursor-pointer"
+                    className="w-full min-h-[42px] flex items-center justify-between gap-2 px-4 sm:px-5 py-2 text-left hover:bg-[#FAF8F2] dark:hover:bg-[#252A30] transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="w-5 text-xs font-mono font-bold tabular-nums text-[#64748B] shrink-0">
